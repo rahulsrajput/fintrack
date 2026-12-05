@@ -13,7 +13,7 @@ def apply_income(state, request):
     for f in fields:
         need(isinstance(f,dict) and set(f)=={'name','type','amount'},'Invalid financial field.')
         name(f['name']); need(f['name'].casefold() not in seen,'Duplicate field name.'); seen.add(f['name'].casefold())
-        amount(f['amount']); need(f['type'] in ('earning','deduction','gross','net','other'),'Invalid field type.')
+        amount(f['amount']); need(f['type'] in ('earning','deduction','gross','net','other','arrears','reimbursement','bonus','contribution','ytd','annual','rate','deduction_total'),'Invalid field type.')
         if f['type']=='net': net.append(f)
     need(len(net)==1,'Exactly one net pay field is required.')
     earnings=state['fin-records-v1']['earnings']

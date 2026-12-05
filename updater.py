@@ -25,6 +25,9 @@ def version_key(tag):
     return int(a),int(b),int(c),rc is None,int(rc or 0)
 
 def valid_repo(repo):
+    if isinstance(repo,str):
+        repo=repo.strip()
+        if repo.startswith('https://github.com/'):repo=repo[len('https://github.com/'):].rstrip('/').removesuffix('.git')
     if not isinstance(repo,str) or not REPO.fullmatch(repo) or repo.split('/')[1] in ('.','..'):
         raise UpdateError('Enter a public GitHub repository as owner/repository.')
     return repo
@@ -39,7 +42,7 @@ def get_config(root):
 
 def set_config(root,repo,automatic):
     if type(automatic) is not bool:raise UpdateError('Invalid update preference.')
-    if repo!='':valid_repo(repo)
+    if repo!='':repo=valid_repo(repo)
     data={'repo':repo,'automatic':automatic and bool(repo)}
     atomic_write(Path(root)/'config'/'updates.json',data)
     return data

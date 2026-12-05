@@ -28,7 +28,7 @@ def test_prompt_by_provider(provider,comprehensive):
     def handle(req):
         body=json.loads(req.content)
         prompt=body['contents'][0]['parts'][0]['text'] if provider=='gemini' else body['messages'][0]['content'][0]['text']
-        assert ('all visible supported monetary fields' in prompt) is comprehensive
+        assert 'Classify EVERY visible V-number placeholder' in prompt
         assert '40,000' not in str(body)
         text=json.dumps(response30())
         if provider=='gemini': result={'candidates':[{'finishReason':'STOP','content':{'parts':[{'text':text}]}}]}

@@ -52,16 +52,16 @@ def test_connection(provider,key,model,base='',client=None):
     if not isinstance(result,dict) or result.get('id')!=model:raise AIError('Model access could not be verified.')
 
 # Portable JSON instruction; strict validation is performed locally by restore().
-INSTRUCTION=PROMPT+'\nJSON object shape: {"company":"", "month":"", "year":"", "fields":[{"name":"Basic Salary","placeholder":"V001","type":"earning"}]}. Field type must be earning, deduction, gross, net, or other.'
+INSTRUCTION=gemini.COVERAGE_PROMPT+'\nJSON object shape: {"company":"", "month":"", "year":"", "fields":[{"name":"Basic Salary","placeholder":"V001","type":"earning"}]}. Use the classification types specified above.'
 
 def extract(provider,key,model,pages,base='',client=None,comprehensive=False):
     model=model_id(provider,model)
     if not pages or sum(map(len,pages))>18_000_000:raise AIError('Masked preview exceeds the inline AI request size limit.')
     if provider=='gemini':return gemini.extract(key,model,pages,**({'client':client} if client else {}),**({'comprehensive':True} if comprehensive else {}))
-    instruction=INSTRUCTION.replace(PROMPT,gemini.COMPREHENSIVE_PROMPT,1) if comprehensive else INSTRUCTION
+    instruction=INSTRUCTION
     if provider=='anthropic':
         if any(len(p)>6_600_000 for p in pages):raise AIError('A masked page exceeds the Claude image size limit.')
-        body={'model':model,'max_tokens':8192 if comprehensive else 4096,'messages':[{'role':'user','content':[{'type':'text','text':instruction}]+[{'type':'image','source':{'type':'base64','media_type':'image/png','data':p}} for p in pages]}]}
+        body={'model':model,'max_tokens':16384,'messages':[{'role':'user','content':[{'type':'text','text':instruction}]+[{'type':'image','source':{'type':'base64','media_type':'image/png','data':p}} for p in pages]}]}
         result=request(provider,key,CLAUDE+'/messages',body,client)
     else:
         host=OPENAI if provider=='openai' else endpoint(base)

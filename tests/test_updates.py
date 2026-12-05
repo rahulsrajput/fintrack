@@ -21,7 +21,7 @@ def test_version_order_and_channel():
 def test_incomplete_draft_and_downgrade():
     assert updater.select_release([release('v1.0.0-rc.2'),release('v1.0.0-rc.3',draft=True),release('v2.0.0',assets=[])],'a/b') is None
 
-@pytest.mark.parametrize('repo',['https://github.com/a/b','a/..','a/b?x','a/b/c','a/b\\x',''])
+@pytest.mark.parametrize('repo',['https://evil.example/a/b','a/..','a/b?x','a/b/c','a/b\\x',''])
 def test_invalid_repo(repo):
     with pytest.raises(updater.UpdateError):updater.valid_repo(repo)
 
@@ -29,15 +29,15 @@ def test_config_and_status(tmp_path):
     b=Bridge(JsonStorage(tmp_path)); assert b.update_settings()['repo']==''
     assert b.save_update_settings('owner/project',True)['ok']
     assert b.update_settings()['automatic'] is True
-    assert b.update_settings()['version']=='1.0.0-rc.5'
+    assert b.update_settings()['version']=='1.0.0-rc.6'
     assert not b.save_update_settings('owner/../evil',True)['ok']
     assert b.update_settings()['repo']=='owner/project'
 
 def transport(bad=False,redirect=False):
-    exe=b'MZtest file';digest=hashlib.sha256(exe).hexdigest();name='FinTrack-Setup-1.0.0-rc.6-x64.exe'
+    exe=b'MZtest file';digest=hashlib.sha256(exe).hexdigest();name='FinTrack-Setup-1.0.0-rc.7-x64.exe'
     def response(req):
         assert 'Authorization' not in req.headers
-        if req.url.host=='api.github.com':return httpx.Response(200,json=[release('v1.0.0-rc.6')])
+        if req.url.host=='api.github.com':return httpx.Response(200,json=[release('v1.0.0-rc.7')])
         if req.url.path.endswith('SHA256SUMS.txt'):return httpx.Response(200,text=f'{digest}  {name}\n')
         if redirect:return httpx.Response(302,headers={'location':'https://example.invalid/evil.exe'})
         return httpx.Response(200,content=exe+b'bad' if bad else exe)
@@ -46,9 +46,9 @@ def transport(bad=False,redirect=False):
 def test_download_and_backup(tmp_path,monkeypatch):
     b=Bridge(JsonStorage(tmp_path));b.save_update_settings('owner/project',False)
     monkeypatch.setattr(updater,'client',transport)
-    assert b.check_updates()['release']['version']=='1.0.0-rc.6'
-    assert not b.download_update('owner/project','v1.0.0-rc.7')['ok']
-    result=b.download_update('owner/project','v1.0.0-rc.6');assert result['ok'],result
+    assert b.check_updates()['release']['version']=='1.0.0-rc.7'
+    assert not b.download_update('owner/project','v1.0.0-rc.8')['ok']
+    result=b.download_update('owner/project','v1.0.0-rc.7');assert result['ok'],result
     assert (tmp_path/'updates'/result['name']).read_bytes()==b'MZtest file'
     assert len(list((tmp_path/'backups').glob('before_update_*.json')))==1
 

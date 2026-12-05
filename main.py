@@ -230,10 +230,10 @@ class Bridge:
                 provider,key,model,base=self._ai_settings()
                 if providers.scope(provider,base)!=approved_scope:raise gemini.AIError('AI destination changed. Regenerate and approve the preview again.')
                 comprehensive=__import__('json').loads(self._store.read().get('fin-import-automation','{}')).get('comprehensive',False) is True
-                result=gemini.restore(providers.extract(provider,key,model,p['pages'],base,**({'comprehensive':True} if comprehensive else {})),p['mapping'],comprehensive=comprehensive)
+                result=gemini.restore(providers.extract(provider,key,model,p['pages'],base,**({'comprehensive':True} if comprehensive else {})),p['mapping'],comprehensive=comprehensive,coverage=True)
                 p['extracted']=True
                 from ai.review import needs_review
-                return {'ok':True,'extraction':result,'review_required':comprehensive or needs_review(result)}
+                return {'ok':True,'extraction':result,'review_required':comprehensive or bool(result['coverage']['missing'] or result['coverage']['uncertain']) or needs_review(result)}
             except gemini.AIError as e:return {'ok':False,'error':str(e)}
 
     @protect

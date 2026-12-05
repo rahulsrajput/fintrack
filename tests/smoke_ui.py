@@ -281,7 +281,7 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as p:
     from test_updates import transport
     updater.client=transport
     page.locator('#updates-panel').evaluate('el=>el.open=true')
-    page.wait_for_function("document.querySelector('#app-version').textContent==='1.0.0-rc.5'")
+    page.wait_for_function("document.querySelector('#app-version').textContent==='1.0.0-rc.6'")
     page.locator('#update-repo').fill('owner/project');page.locator('#update-save').click()
     page.wait_for_function("document.querySelector('#update-status').textContent.includes('preferences saved')")
     page.locator('#update-check').click();page.wait_for_function("document.querySelector('#update-status').textContent.includes('rc.6 is available')")

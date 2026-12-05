@@ -2,6 +2,11 @@ name: Windows candidate build
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publish this version after licensing and Windows release checks are complete'
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -53,3 +58,49 @@ jobs:
           path: release/
           if-no-files-found: error
           retention-days: 7
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: fintrack-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: fintrack-windows-candidate
+          path: release
+      - name: Verify and publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(python3 -c 'from version import VERSION; print(VERSION)')"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]
+          tag="v$version"
+          installer="FinTrack-Setup-$version-x64.exe"
+          portable="FinTrack-Portable-$version-x64.zip"
+          cd release
+          test -s "$installer"
+          test -s "$portable"
+          test -s SHA256SUMS.txt
+          sha256sum --check --strict SHA256SUMS.txt
+          cd ..
+          # Never overwrite an already published version.
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; bump the version for a new release."
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+            echo "Tag $tag already exists; inspect it before publishing."
+            exit 1
+          fi
+          args=(--target "$GITHUB_SHA" --title "fin.track $version" --generate-notes --draft)
+          if [[ "$version" == *-rc.* ]]; then args+=(--prerelease); fi
+          gh release create "$tag" "release/$installer" "release/$portable" release/SHA256SUMS.txt release/build-environment.txt "${args[@]}"
+          gh release edit "$tag" --draft=false

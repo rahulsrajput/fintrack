@@ -1,0 +1,10 @@
+# fin.track 1.0.0-rc.5
+
+- Selective Clear Data: income, history, expenses, budgets, recurring rules, application preferences, or the currently saved provider/endpoint API credential. No selections by default. Bulk selection and contextual warnings. Confirmation resets when selection changes.
+- Income and history may be cleared together or separately. History-only reset makes original PDFs eligible for processing again; existing company/month records still require explicit conflict resolution. Income-only reset leaves duplicate tracking intact.
+- Financial and history changes share the recoverable JSON transaction. Original PDFs and backups remain. Expenses-only deletion retains recurring schedules and completion tombstones. The reset invalidates the active review and queue, even for a single selection.
+- Application preferences reset masking values, saved folder, selected AI settings, review preferences, theme and page sizes. Categories and the update repository are deliberately preserved. Credentials are separate; the current saved provider/endpoint can be cleared explicitly, while other providers' keys remain. Vault removal happens before JSON reset and is not atomic with it. A retry retains the originally chosen credential scope. A failed reset can leave that credential removed; this is disclosed in the error message.
+- Removed the routine native close confirmation (`confirm_close=False`). The frontend retains a conditional beforeunload guard for pending/failed saves and active critical operations. Native Windows enforcement of that guard still requires verification; wait for Saved locally before closing.
+- Version metadata updated to RC.5. Source ZIP, not a compiled installer. All prior release limitations remain, including distribution licensing and unsigned installers.
+
+Validation: 204 backend tests passed (192 existing + 12 new); both Chromium frontend smoke suites passed. Tests use temporary synthetic records and mocked network responses. Native Windows installer, credential vault, and closing behavior not executed in this environment.

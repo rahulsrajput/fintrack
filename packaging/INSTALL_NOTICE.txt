@@ -1,0 +1,7 @@
+fin.track 1.0.0-rc.5 — private testing candidate
+
+Close all fin.track windows and wait for Saved locally before installing or upgrading.
+Back up %LOCALAPPDATA%\FinTrack to a private location first. That folder contains sensitive data and is not part of the installation directory.
+Windows 11 x64 and Microsoft Edge WebView2 Runtime are required. This installer does not download the runtime.
+Uninstall removes installed program files and shortcuts, not your financial data or saved Windows credentials.
+This candidate is not approved for public distribution. Dependency licensing, live AI accuracy, native Windows behavior and security gates must be reviewed first.

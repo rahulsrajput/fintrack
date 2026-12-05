@@ -1,0 +1,80 @@
+"""Provider adapters; no document uploads except approved, sanitized PNGs."""
+import json,re
+from urllib.parse import urlsplit
+from hashlib import sha256
+import httpx
+from . import gemini
+from .gemini import AIError, PROMPT
+
+PROVIDERS={'gemini','openai','anthropic','custom'}
+OPENAI='https://api.openai.com/v1'
+CLAUDE='https://api.anthropic.com/v1'
+
+def endpoint(value):
+    try:
+        if not isinstance(value,str) or len(value)>500 or not re.fullmatch(r'https://[A-Za-z0-9.:-]+(?:/[A-Za-z0-9._~/-]*)?',value):raise ValueError()
+        u=urlsplit(value)
+        if not u.hostname or u.username or u.password or u.query or u.fragment or any(p in ('.','..') for p in u.path.split('/')):raise ValueError()
+        _=u.port
+        return value.rstrip('/')
+    except ValueError:raise AIError('Enter a trusted HTTPS API base URL without credentials, query or fragment.') from None
+
+def scope(provider,base=''):
+    if provider not in PROVIDERS:raise AIError('Select a supported AI provider.')
+    return 'custom-'+sha256(endpoint(base).encode()).hexdigest() if provider=='custom' else provider
+
+def model_id(provider,model):
+    if provider=='gemini':return gemini.model_id(model)
+    if provider not in PROVIDERS or not isinstance(model,str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._:/-]{0,149}',model) or '..' in model:raise AIError('Enter a valid model ID.')
+    return model
+
+def request(provider,key,url,body=None,client=None):
+    if not isinstance(key,str) or not key or len(key)>512 or any(ord(c)<33 or ord(c)>126 for c in key):raise AIError('Enter a valid API key.')
+    headers={'x-api-key':key,'anthropic-version':'2023-06-01'} if provider=='anthropic' else {'Authorization':'Bearer '+key}
+    try:
+        with httpx.Client(timeout=httpx.Timeout(180,connect=15),follow_redirects=False,trust_env=False) if client is None else gemini._borrow(client) as c:
+            with c.stream('POST' if body is not None else 'GET',url,headers=headers,**({'json':body} if body is not None else {})) as r:
+                if r.status_code!=200:
+                    raise AIError({400:'Provider rejected the request. Check model capabilities and input limits.',401:'Invalid API key. Update credentials.',403:'Access denied. Check permissions and billing.',404:'Model or endpoint not found.',413:'Masked document exceeds provider size limit.',429:'Provider quota or rate limit reached. Check usage before retrying.'}.get(r.status_code,'Provider unavailable. Retry later.' if r.status_code>=500 else 'Provider request failed. Check settings.'))
+                return gemini.read_response(r)
+    except httpx.ConnectTimeout: raise AIError('AI connection timed out. Check internet access.') from None
+    except httpx.ReadTimeout: raise AIError('AI response timed out after waiting for data. The provider may still have processed the request. Check usage before retrying.') from None
+    except httpx.TimeoutException:raise AIError('AI request timed out. Retry when ready.') from None
+    except httpx.HTTPError:raise AIError('Cannot reach AI provider. Check internet access and endpoint.') from None
+    except (json.JSONDecodeError,UnicodeError):raise AIError('Provider returned an invalid response.') from None
+
+def test_connection(provider,key,model,base='',client=None):
+    model=model_id(provider,model)
+    if provider=='gemini':return gemini.test_connection(key,model,**({'client':client} if client else {}))
+    from urllib.parse import quote
+    host=CLAUDE if provider=='anthropic' else OPENAI if provider=='openai' else endpoint(base)
+    result=request(provider,key,host+'/models/'+quote(model,safe=''),client=client)
+    if not isinstance(result,dict) or result.get('id')!=model:raise AIError('Model access could not be verified.')
+
+# Portable JSON instruction; strict validation is performed locally by restore().
+INSTRUCTION=PROMPT+'\nJSON object shape: {"company":"", "month":"", "year":"", "fields":[{"name":"Basic Salary","placeholder":"V001","type":"earning"}]}. Field type must be earning, deduction, gross, net, or other.'
+
+def extract(provider,key,model,pages,base='',client=None,comprehensive=False):
+    model=model_id(provider,model)
+    if not pages or sum(map(len,pages))>18_000_000:raise AIError('Masked preview exceeds the inline AI request size limit.')
+    if provider=='gemini':return gemini.extract(key,model,pages,**({'client':client} if client else {}),**({'comprehensive':True} if comprehensive else {}))
+    instruction=INSTRUCTION.replace(PROMPT,gemini.COMPREHENSIVE_PROMPT,1) if comprehensive else INSTRUCTION
+    if provider=='anthropic':
+        if any(len(p)>6_600_000 for p in pages):raise AIError('A masked page exceeds the Claude image size limit.')
+        body={'model':model,'max_tokens':8192 if comprehensive else 4096,'messages':[{'role':'user','content':[{'type':'text','text':instruction}]+[{'type':'image','source':{'type':'base64','media_type':'image/png','data':p}} for p in pages]}]}
+        result=request(provider,key,CLAUDE+'/messages',body,client)
+    else:
+        host=OPENAI if provider=='openai' else endpoint(base)
+        body={'model':model,'messages':[{'role':'user','content':[{'type':'text','text':instruction}]+[{'type':'image_url','image_url':{'url':'data:image/png;base64,'+p}} for p in pages]}],'response_format':{'type':'json_object'}}
+        if provider=='openai':body['store']=False
+        result=request(provider,key,host+'/chat/completions',body,client)
+    try:
+        if provider=='anthropic':
+            if result['stop_reason']!='end_turn':raise ValueError()
+            text=''.join(p['text'] for p in result['content'] if p['type']=='text')
+        else:
+            choice=result['choices'][0]
+            if choice['finish_reason']!='stop' or choice['message'].get('refusal'):raise ValueError()
+            text=choice['message']['content']
+        return gemini.strict_json(text)
+    except (KeyError,IndexError,TypeError,ValueError,AttributeError,RecursionError):raise AIError('Provider returned incomplete or malformed extraction. Retry or choose a compatible vision model.') from None

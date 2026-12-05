@@ -1,0 +1,1721 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Finance Dashboard</title>
+
+<style>
+:root {
+  --bg: #f7f7f5;
+  --surface: #ffffff;
+  --surface-2: #f0f0ed;
+  --border: #e4e4e0;
+  --text: #1a1a18;
+  --text-2: #6b6b66;
+  --text-3: #a0a09b;
+  --accent: #2563eb;
+  --accent-bg: #eff4ff;
+  --accent-text: #1d4ed8;
+  --green: #16a34a;
+  --green-bg: #f0fdf4;
+  --green-text: #15803d;
+  --red: #dc2626;
+  --red-bg: #fff5f5;
+  --red-text: #b91c1c;
+  --amber: #d97706;
+  --amber-bg: #fffbeb;
+  --amber-text: #b45309;
+  --radius: 10px;
+  --radius-sm: 6px;
+  /* Sidebar tokens — follow light and dark mode */
+  --sb-bg: var(--surface);
+  --sb-border: var(--border);
+  --sb-nav-text: var(--text-2);
+  --sb-nav-hover-bg: var(--surface-2);
+  --sb-nav-hover-text: var(--text);
+  --sb-nav-active-bg: var(--accent-bg);
+  --sb-nav-active-text: var(--accent);
+  --sb-logo: var(--text);
+  --sb-logo-dot: var(--accent);
+  font-family: 'Inter', system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111110;
+    --surface: #1c1c1a;
+    --surface-2: #252522;
+    --border: #2e2e2b;
+    --text: #f0f0ed;
+    --text-2: #9a9a93;
+    --text-3: #5a5a55;
+    --accent: #3b82f6;
+    --accent-bg: #172035;
+    --accent-text: #60a5fa;
+    --green: #22c55e;
+    --green-bg: #0f2a1a;
+    --green-text: #4ade80;
+    --red: #ef4444;
+    --red-bg: #2a0f0f;
+    --red-text: #f87171;
+    --amber: #f59e0b;
+    --amber-bg: #2a1f0a;
+    --amber-text: #fbbf24;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111110;
+  --surface: #1c1c1a;
+  --surface-2: #252522;
+  --border: #2e2e2b;
+  --text: #f0f0ed;
+  --text-2: #9a9a93;
+  --text-3: #5a5a55;
+  --accent: #3b82f6;
+  --accent-bg: #172035;
+  --accent-text: #60a5fa;
+  --green: #22c55e;
+  --green-bg: #0f2a1a;
+  --green-text: #4ade80;
+  --red: #ef4444;
+  --red-bg: #2a0f0f;
+  --red-text: #f87171;
+  --amber: #f59e0b;
+  --amber-bg: #2a1f0a;
+  --amber-text: #fbbf24;
+  color-scheme: dark;
+}
+
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--text);font-size:14px;line-height:1.6}
+button,input,select{font-family:inherit}
+.app{display:flex;min-height:100vh}
+.sidebar{width:220px;flex-shrink:0;background:var(--sb-bg);border-right:1px solid var(--sb-border);display:flex;flex-direction:column;padding:24px 0;position:sticky;top:0;height:100vh}
+.logo{padding:0 20px 24px;font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:600;border-bottom:1px solid var(--sb-border);margin-bottom:16px}
+.logo span{color:var(--sb-logo-dot)}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 20px;cursor:pointer;color:var(--sb-nav-text);font-size:13.5px;font-weight:500;border:0;background:none;width:100%;text-align:left}
+.nav-item:hover{background:var(--sb-nav-hover-bg);color:var(--sb-nav-hover-text)}
+.nav-item.active{color:var(--sb-nav-active-text);background:var(--sb-nav-active-bg)}
+.nav-icon{width:18px;height:18px;flex-shrink:0}
+.theme-btn{margin-top:auto;padding:0 20px 4px;display:flex}
+.theme-btn button{width:100%}
+.main{flex:1;min-width:0;padding:32px;position:relative;isolation:isolate}
+.main::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 85% 15%,var(--accent) 0%,transparent 45%),radial-gradient(ellipse at 35% 90%,var(--green) 0%,transparent 40%);opacity:.045;animation:ambient 18s ease-in-out infinite alternate}
+.sheet{display:none;max-width:1040px;margin:0 auto}
+.sheet.active{display:block}
+.page-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+.page-title{font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:600;letter-spacing:-.4px}
+.page-sub{font-size:13px;color:var(--text-2)}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.muted{font-size:12px;color:var(--text-2)}
+input,select{height:36px;background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0 11px;font-size:13px;outline:none;min-width:0;max-width:100%}
+select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23898983' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+input:hover,select:hover{border-color:var(--text-3)}
+input:focus,select:focus{border-color:var(--accent);background-color:var(--surface)}
+input[type=number]{-moz-appearance:textfield}
+input::-webkit-inner-spin-button{-webkit-appearance:none}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn,.btn-ghost{height:36px;padding:0 16px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn{background:var(--accent);color:#fff;border:1px solid var(--accent)}
+.btn:hover{opacity:.87}
+.btn.danger{background:var(--red);border-color:var(--red)}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text-2)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{padding:5px 14px;border-radius:20px;font-size:12.5px;font-weight:500;cursor:pointer;border:0;background:var(--surface-2);color:var(--text-2);line-height:1.6}
+.pill:hover{background:var(--border);color:var(--text)}
+.pill.active{background:var(--accent);color:#fff}
+.pill.add{background:transparent;border:1px dashed var(--border)}
+.card,.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
+.card{padding:20px;margin-bottom:16px}
+.card-title{font-size:13px;font-weight:600;margin-bottom:12px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:420px}
+th{background:var(--surface-2);padding:10px 14px;text-align:left;font-size:11px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;border-bottom:1px solid var(--border)}
+td{padding:11px 14px;border-bottom:1px solid var(--border);white-space:nowrap}
+th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:last-child td{border-bottom:0}
+tbody tr[tabindex]:hover td{background:var(--surface-2)}
+tr[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+th button{all:unset;cursor:pointer}
+th button:focus-visible{outline:2px solid var(--accent)}
+th button:hover{color:var(--text)}
+th[aria-sort=ascending] button::after{content:' ↑';color:var(--accent)}
+th[aria-sort=descending] button::after{content:' ↓';color:var(--accent)}
+th.add-col button{color:var(--accent);text-transform:none;letter-spacing:0}
+th.add-col{width:1%}
+.empty td{text-align:center;color:var(--text-3);padding:32px}
+.hint{margin-top:8px;font-size:11.5px;color:var(--text-2)}
+.net{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.pos{color:var(--green);font-weight:500}.neg{color:var(--red);font-weight:500}
+.chip{display:inline-block;font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:4px;background:var(--surface-2);color:var(--text-2)}
+.chip.good{background:var(--green-bg);color:var(--green-text)}
+.chip.bad{background:var(--red-bg);color:var(--red-text)}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
+.green{background:var(--green-bg);color:var(--green-text)}.blue{background:var(--accent-bg);color:var(--accent-text)}.amber{background:var(--amber-bg);color:var(--amber-text)}.red{background:var(--red-bg);color:var(--red-text)}
+.expense-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label{font-size:11px;color:var(--text-2);font-weight:500}
+.field input,.field select{width:100%}
+.expense-grid .submit{grid-column:1/-1;justify-self:end;min-width:120px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px}
+.stat-label{font-size:11.5px;color:var(--text-2);font-weight:500}
+.stat-val{font-family:'Space Grotesk',sans-serif;font-size:23px;font-weight:600;letter-spacing:-.5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stat-val.c-green{color:var(--green)}.stat-val.c-red{color:var(--red)}.stat-val.c-accent{color:var(--accent)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.bar-name{width:90px;flex-shrink:0;font-size:12.5px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-track{flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;background:var(--accent)}
+.bar-amt{font-size:12.5px;font-weight:500;min-width:72px;text-align:right;font-variant-numeric:tabular-nums}
+.budget{padding:14px 0;border-bottom:1px solid var(--border)}
+.budget:first-child{padding-top:0}.budget:last-child{border:0;padding-bottom:0}
+.budget-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.setting{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.setting .card-title{margin-bottom:2px}
+.mobile-only{display:none}
+details.card>summary{cursor:pointer;font-size:13px;font-weight:600}
+details.card[open]>summary{margin-bottom:6px}
+.group{border-top:1px solid var(--border);margin-top:18px;padding-top:16px;display:grid;gap:10px}
+.group h3{font-size:12.5px;font-weight:600}
+.inline{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.inline .field{flex:1;min-width:150px}
+.list{display:grid;gap:6px}
+.list-row{padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);overflow-wrap:anywhere}
+.paper{padding:14px;background:var(--surface-2);border-radius:var(--radius);overflow:auto;font-size:12.5px}
+.paper table{min-width:260px;margin-top:8px}
+.paper td,.paper th{padding:6px 8px}
+select.native{display:none!important}
+.dd{height:36px;min-width:128px;display:inline-flex;align-items:center;justify-content:space-between;gap:10px;padding:0 11px;background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;cursor:pointer;white-space:nowrap;text-align:left;transition:border-color .15s,background .15s}
+.dd span{overflow:hidden;text-overflow:ellipsis}
+.dd:hover{border-color:var(--text-3)}
+.dd[aria-expanded=true]{border-color:var(--accent);background:var(--surface)}
+.dd::after{content:"";width:7px;height:7px;flex-shrink:0;border:solid var(--text-2);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);transition:transform .18s}
+.dd[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
+.dd.date::after,.dd.month::after,.dd.date[aria-expanded=true]::after,.dd.month[aria-expanded=true]::after{width:15px;height:15px;border:0;transform:none;background:var(--text-2);-webkit-mask:var(--cal) center/contain no-repeat;mask:var(--cal) center/contain no-repeat}
+.dd{--cal:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E")}
+.field .dd{width:100%}
+.pop{position:fixed;z-index:550;overflow:auto;padding:5px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 10px 30px #0003;animation:pop .14s ease-out}
+.pop button{border:0;background:none;color:var(--text);font-size:13px;border-radius:var(--radius-sm);cursor:pointer}
+.pop button:hover:not(:disabled){background:var(--surface-2)}
+.pop button.current{color:var(--accent);font-weight:600}
+.pop button.selected{background:var(--accent-bg);color:var(--accent-text);font-weight:600}
+.pop.select>button{display:block;width:100%;text-align:left;padding:8px 12px;white-space:nowrap}
+.pop.date,.pop.month{width:268px;min-width:0!important;padding:10px}
+.pop-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.pop .pop-nav button{height:32px;min-width:32px;padding:0 10px}
+.pop .pop-title{font-weight:600}
+.pop .pop-title:disabled{cursor:default;opacity:1}
+.grid7{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.grid7 span{font-size:11px;color:var(--text-2);padding-bottom:4px}
+.pop .grid7 button{height:32px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.pop .grid3 button{height:40px}
+.pop .pop-today{display:block;margin:8px auto 0;padding:5px 14px;color:var(--accent);font-weight:500}
+.expense-grid{position:relative;overflow:hidden;transition:transform .25s,box-shadow .25s,border-color .25s}
+.expense-grid::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,var(--accent),var(--green),var(--amber),var(--accent));background-size:200% 100%;animation:flow 6s linear infinite}
+.expense-grid:hover,.expense-grid:focus-within{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 10px 28px #2563eb1f}
+.sheet.active .expense-grid>*{animation:rise .45s ease-out backwards}
+.sheet.active .expense-grid>:nth-child(2){animation-delay:.05s}
+.sheet.active .expense-grid>:nth-child(3){animation-delay:.1s}
+.sheet.active .expense-grid>:nth-child(4){animation-delay:.15s}
+.sheet.active .expense-grid>:nth-child(5){animation-delay:.2s}
+.sheet.active .expense-grid>:nth-child(6){animation-delay:.25s}
+.sheet.active .expense-grid>:nth-child(7){animation-delay:.3s}
+.expense-grid .submit{transition:transform .15s,box-shadow .15s}
+.expense-grid .submit:hover{transform:translateY(-1px);box-shadow:0 6px 16px #2563eb44}
+.expense-grid .submit:active{transform:scale(.97)}
+.sheet.active .expense-grid.added{animation:added .8s ease-out}
+tr.fresh td{animation:fresh 1.8s ease-out}
+@keyframes pop{from{opacity:0;translate:0 -4px}to{opacity:1;translate:0 0}}
+@keyframes flow{to{background-position:-200% 0}}
+@keyframes rise{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+@keyframes added{0%{box-shadow:0 0 0 0 #16a34a88}100%{box-shadow:0 0 0 14px #16a34a00}}
+@keyframes fresh{0%,35%{background:var(--green-bg)}100%{background:transparent}}
+.card-head,.stat-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card-head .card-title{margin:0}.card-head{margin-bottom:12px}
+.info{width:18px;height:18px;flex-shrink:0;display:inline-grid;place-items:center;border-radius:50%;border:1px solid var(--border);background:var(--surface-2);color:var(--text-2);font:italic 600 11px/1 Georgia,serif;cursor:help;transition:color .15s,border-color .15s,background .15s}
+.info:hover,.info:focus-visible{color:var(--accent);border-color:var(--accent);background:var(--accent-bg)}
+.chip[data-tip]{cursor:help}
+.tip{position:fixed;z-index:560;max-width:min(290px,calc(100vw - 16px));padding:10px 13px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 10px 30px #0003;font-size:12px;line-height:1.55;pointer-events:none;animation:pop .14s ease-out}
+.tip strong{display:block;font-size:12px;margin-bottom:3px}
+.tip div{color:var(--text-2);font-variant-numeric:tabular-nums}
+.tip div:last-child:not(:nth-child(2)){color:var(--text);font-weight:600;border-top:1px solid var(--border);margin-top:6px;padding-top:6px}
+.protections{list-style:none;display:grid;gap:7px;font-size:13px;color:var(--text-2)}
+.protections li::before{content:"✓";margin-right:9px;color:var(--green)}
+.budget-head .title{display:flex;align-items:center;gap:8px}
+dialog{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:20px;width:min(480px,calc(100% - 28px));max-height:85vh;overflow:auto;margin:auto}
+dialog::backdrop{background:#0007}
+dialog .field{margin-top:12px}
+.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
+.link{background:none;border:0;color:var(--accent);cursor:pointer;font-size:12.5px;font-weight:500;margin-top:12px}
+.new-col{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.error{color:var(--red-text);font-size:12px;margin-top:10px}
+.error:empty{display:none}
+.actions{position:fixed;z-index:500;display:flex;gap:2px;padding:3px;background:var(--surface);border:1px solid var(--border);box-shadow:0 4px 18px #0002;border-radius:8px}
+.actions button{border:0;background:none;color:var(--text);font-size:12px;font-weight:500;padding:5px 10px;border-radius:5px;cursor:pointer}
+.actions button:hover{background:var(--surface-2)}
+.actions button.danger{color:var(--red)}
+.toast{position:fixed;bottom:24px;right:24px;max-width:calc(100% - 32px);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:var(--radius);font-size:13px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;z-index:600}
+.toast.show{opacity:1}
+.bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);padding:6px 0 max(6px,env(safe-area-inset-bottom));z-index:50}
+.bn-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px;cursor:pointer;border:0;background:none;color:var(--text-2);font-size:10px;font-weight:500}
+.bn-item.active{color:var(--accent)}
+.bn-item svg{width:20px;height:20px}
+@keyframes ambient{from{transform:translate3d(-3%,-2%,0)}to{transform:translate3d(3%,2%,0) scale(1.08)}}
+@keyframes enter{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.sheet.active{animation:enter .25s ease-out}
+.sheet.active .bar-fill{transform-origin:left;animation:grow .6s ease-out both}
+@media(hover:none){[data-actions]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.actions button{padding:10px 16px;font-size:13px}}
+@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr);gap:0}}
+@media(max-width:680px){
+.sidebar{display:none}.bottom-nav{display:flex}
+.main{padding:20px max(16px,env(safe-area-inset-right)) calc(88px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.expense-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.expense-grid .submit{justify-self:stretch}
+.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stat{padding:12px 14px}.stat-val{font-size:19px}
+.card{padding:16px}
+.toolbar>input,.toolbar>.btn{width:100%}
+input,select{font-size:16px}
+.dd,.pop button{font-size:14px}
+.mobile-only{display:block}
+.toast{bottom:calc(76px + env(safe-area-inset-bottom));left:16px;right:16px;text-align:center}
+}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+
+.automation-row{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:10px 0;border-bottom:1px solid var(--border)}
+.automation-row strong{font-size:13px;font-weight:600}.automation-row p{margin-top:2px}
+.automation-switch{appearance:none;flex:none;width:40px;height:23px;padding:0;border:1px solid var(--border);border-radius:20px;background:var(--text-3);cursor:pointer;position:relative;transition:background .2s}
+.automation-switch::after{content:"";position:absolute;left:3px;top:3px;width:15px;height:15px;background:white;border-radius:50%;transition:transform .2s}
+.automation-switch[aria-checked=true]{background:var(--accent);border-color:var(--accent)}.automation-switch[aria-checked=true]::after{transform:translateX(17px)}
+.workflow{display:flex;flex-direction:column;gap:0;max-width:420px;margin:2px auto;width:100%}.workflow-step{padding:6px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);text-align:center;font-size:12px;line-height:1.4;background:var(--surface);animation:enter .25s ease-out}.workflow-step.review{border-color:var(--accent);background:var(--accent-bg);color:var(--accent-text)}.workflow-arrow{text-align:center;color:var(--text-3);line-height:15px;font-size:11px}@media(min-width:1100px){.workflow{flex-direction:row;align-items:stretch;max-width:none;gap:5px}.workflow-step{flex:1;min-width:0;display:grid;place-items:center;padding:8px 7px;overflow-wrap:anywhere}.workflow-arrow{display:grid;place-items:center;flex:0 0 12px;font-size:0}.workflow-arrow::after{content:"→";font-size:13px}}.automation-warning{font-size:12px;color:var(--amber-text);padding:8px 10px;background:var(--amber-bg);border-radius:var(--radius-sm)}
+
+.empty-state{display:grid;justify-items:center;gap:8px;padding:22px 12px;text-align:center;white-space:normal;color:var(--text-2)}
+.empty-state strong{color:var(--text);font-size:13px;font-weight:600}.empty-state p{font-size:12px;max-width:350px}.empty-state svg{width:25px;height:25px;color:var(--text-3)}
+.import-feedback{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2);font-size:12px;flex-wrap:wrap}.import-feedback[data-kind=error]{background:var(--red-bg);color:var(--red-text);border-color:var(--red)}.import-feedback[data-kind=success]{color:var(--green-text)}.import-feedback .message{flex:1;min-width:160px}.spinner{width:17px;height:17px;flex-shrink:0;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.import-feedback button{height:30px;padding:0 10px;font-size:12px}
+
+.settings-panel>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;min-height:20px}.settings-panel>summary::-webkit-details-marker{display:none}.settings-panel>summary::after{content:"";width:8px;height:8px;border:solid var(--text-2);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-left:auto;transition:transform .18s}.settings-panel[open]>summary::after{transform:rotate(225deg)}.panel-content{display:grid;gap:12px;padding-top:14px}.settings-panel[open]>.panel-content{animation:enter .2s ease-out}.rec-rule{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.rec-rule .rec-name{font-weight:600}.rec-rule .rec-desc{flex:1;min-width:130px}.rec-rule .rec-value{font-variant-numeric:tabular-nums;font-weight:600}.rec-rule .automation-switch{flex-shrink:0}
+
+.folder-setup{display:grid;gap:8px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.folder-setup h3,.history-heading h3{font-size:12.5px;font-weight:600}
+.history-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:14px;margin-top:4px}
+.history-list{max-height:420px;overflow-y:auto;overscroll-behavior:contain;padding-right:3px}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 2px 4px;font-size:12px;color:var(--text-2)}
+.pager-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pager .btn-ghost{height:30px;padding:0 10px;font-size:12px}
+.pager-position{font-variant-numeric:tabular-nums;white-space:nowrap;padding:0 4px}
+@media(max-width:680px){.history-list{max-height:340px}.history-heading input{width:100%}.pager{gap:8px}.pager .btn-ghost{padding:0 8px}}
+
+#income-review{display:grid;gap:16px}.review-destination{display:grid;gap:10px;padding:16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}.review-destination h3{font-size:13px;font-weight:600}.review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.review-grid .dd{min-width:0}.review-conflict{display:flex;align-items:flex-start;gap:9px;padding:10px;border-radius:var(--radius-sm);background:var(--amber-bg);color:var(--amber-text);font-size:12px}.review-conflict input{height:16px;width:16px;flex-shrink:0;accent-color:var(--accent);margin-top:2px}#review-amounts{min-width:0}#review-amounts .muted{margin-top:8px}#review-rows td:last-child{text-align:right}#review-rows input{width:100%;max-width:180px;text-align:right;font-variant-numeric:tabular-nums}#review-rows td:nth-child(2){color:var(--text-2)}.review-footer{justify-content:flex-end;border-top:1px solid var(--border);padding-top:14px}.review-footer #review-back{margin-right:auto}#review-error{margin:0}@media(max-width:680px){.review-grid{grid-template-columns:1fr}.review-footer #review-back{margin-right:0}.review-footer .btn{flex:1}.review-destination{padding:12px}}
+
+#app-errors{position:fixed;top:12px;right:12px;z-index:700;width:min(490px,calc(100vw - 24px));display:grid;gap:8px;max-height:70vh;overflow:auto;pointer-events:none}
+.app-error{pointer-events:auto;background:var(--surface);border:1px solid var(--red);border-left:4px solid var(--red);border-radius:var(--radius);box-shadow:0 4px 18px #0002;padding:12px 14px;font-size:13px;color:var(--text)}
+.app-error strong{display:block;color:var(--red-text);margin-bottom:4px}.app-error p{overflow-wrap:anywhere}.app-error .controls{margin-top:8px}.app-error .btn-ghost{height:30px;font-size:12px;padding:0 10px}.app-error small{color:var(--text-2)}
+#startup-recovery{position:fixed;inset:0;z-index:650;background:var(--bg);display:grid;place-items:center;padding:20px}#startup-recovery .card{max-width:530px;width:100%}#startup-recovery p{margin:10px 0}
+/* A single compact, scrollable review table, using the existing theme tokens. */
+.review-selection-filters{display:flex;flex-wrap:wrap;gap:8px}.review-selection-filters input{flex:1;min-width:120px}.review-selection-filters .dd{min-width:140px}
+.real-extraction,.real-extraction>.group,.review-selection-list{min-width:0;max-width:100%}.review-selection-list{max-height:420px;overflow:auto;border:1px solid var(--border);border-radius:var(--radius-sm);padding:0 8px 6px}
+.review-selection-row{display:grid;grid-template-columns:34px minmax(150px,2fr) minmax(116px,1fr) minmax(100px,1fr) 70px;gap:7px;align-items:center;padding:5px 0;min-width:510px;border-bottom:1px solid var(--border)}
+.review-selection-row:last-of-type{border-bottom:0}.review-selection-row[hidden]{display:none!important}.review-selection-row input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);justify-self:center;margin:0}.review-selection-row input:not([type=checkbox]),.review-selection-row .dd{min-width:0;width:100%;height:32px;font-size:12px;padding:0 8px}.review-selection-row input[type=number]{text-align:right;font-variant-numeric:tabular-nums}.review-selection-row .btn-ghost{font-size:11px;padding:0 7px;height:30px}.review-selection-header{position:sticky;top:0;z-index:2;background:var(--surface);font-size:11px;color:var(--text-2);padding-top:10px;padding-bottom:10px}.review-selection-header span:first-child{text-align:center}.review-selection-header span:nth-child(4){text-align:right}.review-selection-list>p{padding:10px}.real-confirm{display:flex;flex-direction:row;align-items:flex-start;gap:10px;padding:10px 0;line-height:20px;cursor:pointer}.real-confirm input[type=checkbox]{appearance:auto;width:16px;height:16px;min-width:16px;flex:0 0 16px;padding:0;margin:2px 0 0;accent-color:var(--accent)}.real-confirm span{flex:1;min-width:0;display:block}
+
+</style>
+</head>
+<body>
+<div class="app" inert>
+  <aside class="sidebar">
+    <div class="logo">fin<span>.</span>track</div>
+    <button class="nav-item active" data-sheet="earnings">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-4 0v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg>
+      Earnings
+    </button>
+    <button class="nav-item" data-sheet="expenses">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 8h20v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8z"/><path d="M6 8V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2"/></svg>
+      Expenses
+    </button>
+    <button class="nav-item" data-sheet="summary">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Summary
+    </button>
+    <button class="nav-item" data-sheet="budgets"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Budgets</button>
+    <button class="nav-item" data-sheet="settings"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/></svg>Settings</button>
+    <div class="theme-btn">
+      <button class="btn-ghost" data-theme-toggle>Light / Dark</button>
+    </div>
+  </aside>
+
+
+<main class="main">
+
+<section class="sheet active" id="sheet-earnings">
+  <div class="page-header">
+    <div><h1 class="page-title">Earnings</h1><p class="page-sub">Each source keeps its own columns</p></div>
+    <div class="controls"><select id="earn-from" aria-label="From month"></select><span class="muted">→</span><select id="earn-to" aria-label="To month"></select></div>
+  </div>
+  <div class="toolbar"><div class="pills" id="source-pills"></div><div class="controls"><button class="btn-ghost" id="earn-sync">Sync payslips</button><button class="btn-ghost" id="upload-income">Select income PDF</button><button class="btn" id="add-income">Add income</button></div></div>
+  <div class="table-wrap"><table><thead id="earn-head"></thead><tbody id="earn-body"></tbody></table></div>
+  <div class="pager" id="earn-pager" hidden></div>
+  <p class="hint">Hover over a row, column or source to change it. On a phone, press and hold.</p>
+</section>
+
+<section class="sheet" id="sheet-expenses">
+  <div class="page-header">
+    <div><h1 class="page-title">Expenses</h1><p class="page-sub">Log what you spend</p></div>
+    <div class="controls"><select id="exp-from" aria-label="From month"></select><span class="muted">→</span><select id="exp-to" aria-label="To month"></select></div>
+  </div>
+  <div class="card expense-grid" id="expense-form">
+    <div class="field"><label for="x-date">Date</label><input type="date" id="x-date"></div>
+    <div class="field"><label for="x-amount">Amount (₹)</label><input type="number" id="x-amount" step="any" inputmode="decimal" placeholder="850"></div>
+    <div class="field"><label for="x-merchant">Merchant</label><input id="x-merchant" placeholder="Zomato"></div>
+    <div class="field"><label for="x-category">Category</label><select id="x-category"></select></div>
+    <div class="field"><label for="x-via">Paid via</label><select id="x-via"></select></div>
+    <div class="field"><label for="x-note">Note (optional)</label><input id="x-note" placeholder="dinner"></div>
+    <button type="button" class="btn submit" data-submit>Add expense</button>
+  </div>
+  <div class="toolbar"><div class="pills" id="cat-pills"></div><input type="search" id="exp-search" placeholder="Search expenses" aria-label="Search expenses"></div>
+  <div class="table-wrap"><table><thead id="exp-head"></thead><tbody id="exp-body"></tbody></table></div>
+  <div class="pager" id="exp-pager" hidden></div>
+</section>
+
+<section class="sheet" id="sheet-summary">
+  <div class="page-header">
+    <div><h1 class="page-title">Summary</h1><p class="page-sub">Your financial picture at a glance</p></div>
+    <div class="controls">
+      <select id="sum-view" aria-label="View"><option value="month">Month</option><option value="quarter">Last 3 months</option><option value="year">Year to date</option><option value="custom">Custom range</option></select>
+      <select id="sum-period" aria-label="Month"></select>
+      <select id="sum-start" aria-label="From month" hidden></select>
+      <span class="muted" id="sum-arrow" hidden>→</span>
+      <select id="sum-end" aria-label="To month" hidden></select>
+    </div>
+  </div>
+  <p class="card error" id="sum-error" role="alert" hidden>“From” is after “To”. Choose an earlier start month or a later end month.</p>
+  <div id="sum-content"><div class="card" id="summary-empty" hidden></div>
+    <div class="stats" id="sum-cards"></div>
+    <div class="two">
+      <div class="card"><div class="card-head"><div class="card-title">Earnings by source</div><span id="earn-info"></span></div><div id="earn-bars"></div></div>
+      <div class="card"><div class="card-head"><div class="card-title">Expenses by category</div><span id="exp-info"></span></div><div id="exp-bars"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="sheet-budgets">
+  <div class="page-header">
+    <div><h1 class="page-title">Budgets</h1><p class="page-sub">Monthly spending limits</p></div>
+    <div class="controls"><select id="budget-month" aria-label="Budget month"></select><button class="btn" id="add-budget">Add budget</button></div>
+  </div>
+  <div class="stats" id="budget-stats"></div>
+  <div class="card" id="budget-list"></div>
+</section>
+
+<section class="sheet" id="sheet-settings">
+  <div class="page-header"><div><h1 class="page-title">Settings</h1><p class="page-sub">Your data, your rules</p></div></div>
+  <div class="card mobile-only"><div class="setting"><div class="card-title">Appearance</div><button class="btn-ghost" data-theme-toggle>Light / Dark</button></div></div>
+  <details class="card settings-panel" id="storage-panel">
+    <summary>Storage &amp; database <span class="badge green">Local JSON · v1</span></summary>
+    <div class="panel-content">
+      <div class="setting"><div><h3>Local JSON files</h3><p class="muted">Default storage for all application records in the desktop release. No database setup required.</p></div><span class="badge green">Default</span></div>
+      <p class="muted">Financial records and preferences are saved to local JSON by the desktop application.</p>
+      <div class="group"><h3>Database support <span class="badge amber">Coming soon</span></h3><p class="muted">Optional local or online SQL and NoSQL databases, secure connection settings and verified migration between storage providers. One active provider at a time.</p><p class="muted">Planned: SQLite, PostgreSQL, MySQL / MariaDB, SQL Server and MongoDB.</p><p class="muted">Migration will back up existing records and verify the destination before switching. Online databases may store sensitive application data outside this device.</p></div>
+    </div>
+  </details>
+  <details class="card settings-panel" id="documents-panel"><summary>Document storage <span class="badge blue">Local folder</span></summary><div class="panel-content"><h3>Local documents</h3><p class="muted">Keep original income slips in the configured payslip folder. Local JSON will store document references and import hashes, not duplicate PDF contents.</p><div class="group"><h3>Private online document storage <span class="badge amber">Coming soon</span></h3><p class="muted">Optional private object storage for PDFs and receipt images, with document references in the active database and verified file migration.</p></div></div></details>
+  <details class="card settings-panel" id="payslip">
+    <summary>Payslip sync & history</summary>
+    <div class="panel-content"><div class="folder-setup">      <h3>Payslip folder</h3>
+      <div class="inline" id="folder-form"><div class="field"><label for="folder-path">Local folder path</label><input id="folder-path" placeholder="C:\Users\You\Documents\Payslips"></div><button type="button" class="btn-ghost" data-submit>Save folder</button><button type="button" class="btn-ghost" id="browse-folder">Browse</button></div></div><p class="muted">Scan the saved folder locally. Prepare a real masked preview from any pending document. AI extraction requires an approved masked preview.</p><p class="muted">Sync will scan your saved folder and skip successfully imported files with identical SHA-256 hashes, even if renamed. Pending or failed imports can be retried.</p>
+      <div class="controls"><button type="button" class="btn-ghost" id="sync">Sync payslips</button><button type="button" class="btn-ghost" id="upload-settings">Select income PDFs</button><button type="button" class="btn-ghost" id="sync-demo">Try sync demo</button><button type="button" class="btn-ghost" id="show-real-history">Show local history</button><button type="button" class="btn" id="process-pending">Process pending PDFs</button></div><div id="upload-queue" class="paper" hidden></div><div class="history-heading"><h3>Import history</h3><input type="search" id="history-search" placeholder="Search files or status" aria-label="Search import history"></div><p class="muted">Local discovery history. Pending documents are not yet imported into Earnings. Prepare and review each document locally.</p>
+      <div class="import-feedback" id="import-feedback" hidden><span class="spinner" id="import-spinner" aria-hidden="true" hidden></span><div class="message" id="import-message" role="status" aria-live="polite"></div><button class="btn-ghost" id="import-retry" hidden>Retry</button><button class="btn-ghost" id="import-dismiss" hidden>Dismiss</button></div><p class="muted" id="sync-status" role="status"></p>
+      <div class="list history-list" id="sync-list"></div><div id="history-pager" class="pager" hidden></div><div id="real-preview" class="paper" hidden></div></div>
+  </details>
+  <details class="card settings-panel" id="mask-panel">
+    <summary>Masking configuration</summary>
+    <div class="panel-content"><div class="inline" id="mask-form"><div class="field"><label for="mask-value">Name, company, PAN, email or address</label><input id="mask-value" autocomplete="off" placeholder="Enter text exactly as it appears"></div><button type="button" class="btn-ghost" data-submit>Add value</button></div>
+      <div class="list" id="mask-list"></div>
+      <div class="controls"><button class="btn-ghost" id="mask-toggle">Hide values</button><button class="btn-ghost" id="mask-export">Export config</button></div></div>
+  </details>
+  <details class="card settings-panel" id="ai-panel">
+    <summary>AI provider</summary>
+    <div class="panel-content"><div class="inline" id="ai-form">
+        <div class="field"><label for="ai-provider">Provider</label><select id="ai-provider"><option value="gemini">Google Gemini</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic Claude</option><option value="custom">OpenAI-compatible (custom)</option></select></div>
+        <div class="field"><label for="ai-key">API key</label><input id="ai-key" type="password" autocomplete="off" placeholder="Enter API key"><small id="ai-key-indicator" class="muted" role="status">Checking saved key…</small></div>
+        <div class="field" id="ai-endpoint-field" hidden><label for="ai-endpoint">Trusted HTTPS API base URL</label><input id="ai-endpoint" placeholder="https://provider.example/v1" autocomplete="off"></div><div class="field"><label for="ai-model">Model ID</label><input id="ai-model" placeholder="gemini-2.5-flash"></div>
+        <button type="button" class="btn-ghost" data-submit>Save preferences</button>
+        <button type="button" class="btn-ghost" id="ai-test">Test connection</button>
+        <button type="button" class="btn-ghost" id="ai-clear">Remove key</button>
+      </div>
+      <label class="muted"><input type="checkbox" id="ai-remember" style="height:auto"> Remember key in Windows Credential Manager</label><p class="automation-warning" id="ai-custom-warning" hidden>Custom endpoints receive your key and approved masked pages. Use only a provider you trust. Requires vision, JSON mode and model lookup support.</p><p class="muted" id="ai-status" role="status">Test connection sends your key only to the provider you selected.</p></div>
+  </details>
+  <details class="card settings-panel" id="automation-settings">
+    <summary>Import preferences</summary>
+    <div class="panel-content"><p class="muted">Choose how much manual review is required. Both reviews are on by default.</p>
+      <div class="automation-row"><div><strong id="privacy-label">Review masked payslip before AI</strong><p class="muted">Inspect the sanitized document before sending it.</p></div><button type="button" class="automation-switch" id="privacy-switch" role="switch" aria-labelledby="privacy-label" aria-checked="true"></button></div>
+      <div class="automation-row"><div><strong id="comprehensive-label">Comprehensive financial extraction</strong><p class="muted">Include extra monetary fields such as YTD, tax and employer contributions. Choose what to track during review.</p></div><button type="button" class="automation-switch" id="comprehensive-switch" role="switch" aria-labelledby="comprehensive-label" aria-checked="false"></button></div>
+      <div class="automation-row"><div><strong id="income-label">Review extracted income before saving</strong><p class="muted">Correct extracted fields and amounts before saving.</p></div><button type="button" class="automation-switch" id="income-switch" role="switch" aria-labelledby="income-label" aria-checked="true"></button></div>
+      <p class="automation-warning" id="privacy-warning" hidden>Without manual privacy review, unconfigured personal information may reach your AI provider.</p>
+      <p class="muted">Income source and salary month confirmation is always required, even with both reviews disabled.</p>
+      <p class="automation-warning" id="income-warning" hidden>Without income review, incorrect extracted amounts may be saved automatically after you confirm the income source and month.</p>
+</div>
+  </details>
+  <details class="card settings-panel" id="workflow-panel">
+    <summary>Configured workflow</summary>
+    <div class="panel-content">      <div class="setting"><span class="muted">Current automation mode</span><span class="badge blue" id="automation-mode" role="status"></span></div>
+      <div class="workflow" id="automation-workflow" aria-live="polite"></div>
+      <p class="muted">Preferences apply to real imports. Use Process pending PDFs to start a sequential queue. Company and month confirmation is always required. Validation failures block extraction; inconsistent totals require field review.</p></div>
+  </details>
+  <details class="card settings-panel" id="protection-panel">
+    <summary>Automatic protections · planned</summary>
+    <div class="panel-content"><ul class="protections"><li>Mask all remaining numbers</li><li>Remove embedded images and logos</li><li>Remove PDF metadata</li><li>Mask salary written in words</li><li>Validate privacy before transmission</li><li>Validate extracted values and prevent duplicates</li></ul>
+      <p class="muted">Settings are saved in local JSON on this device (not encrypted). Actual PDF masking requires the local backend.</p></div>
+  </details>
+  <details class="card settings-panel" id="preview-panel">
+    <summary>Privacy preview</summary>
+    <div class="panel-content"><div><button class="btn-ghost" id="demo-open">Try preview demo</button></div>
+      <div id="demo" hidden>
+        <div class="paper"><strong>DEMO PAYSLIP · NOT REAL DATA</strong><div id="demo-person"></div><table><thead><tr><th>Field</th><th>Monthly</th><th>Total</th></tr></thead><tbody><tr><td>Basic Salary</td><td>V001</td><td>V002</td></tr><tr><td>House Rent Allowance</td><td>V003</td><td>V004</td></tr><tr><td>PF</td><td>—</td><td>V005</td></tr><tr><td>Net Pay</td><td>—</td><td>V006</td></tr></tbody></table></div>
+        <p class="muted" id="demo-status" role="status" style="margin:8px 0">Review every page before approval. Add “Example Employer” to the values above to see it masked. No data is sent in this demo.</p>
+        <div class="controls"><button class="btn-ghost" id="demo-update">Update masking</button><button class="btn-ghost" id="demo-regenerate">Regenerate preview</button><button class="btn" id="demo-approve">Approve &amp; extract (demo)</button><button class="btn-ghost" id="demo-close">Cancel</button></div>
+      </div></div>
+  </details>
+  <details class="card settings-panel" id="review-panel" hidden>
+    <summary>Extracted income review</summary>
+    <div class="panel-content"><div id="income-review" hidden>
+      <p class="muted">Sample extraction only. No real income records will be created.</p>
+      <div class="review-destination">
+        <div class="setting"><h3>Confirm income destination</h3><span class="badge amber" id="review-destination-status">Confirmation required</span></div>
+        <p class="muted" id="review-detected"></p>
+        <div class="review-grid"><div class="field"><label for="review-source">Income source</label><select id="review-source"><option value="">Select income source</option></select></div><div class="field"><label for="review-period">Salary month</label><input id="review-period" type="month"></div></div>
+        <div class="field" id="review-new-wrap" hidden><label for="review-new-source">New income source name</label><input id="review-new-source" autocomplete="off" placeholder="Enter company name"></div>
+        <p class="muted">Choose the correct company and month before confirming. Your selection determines which income table and row will be used.</p>
+        <label id="review-conflict" class="review-conflict" hidden><input type="checkbox" id="review-conflict-ack"> An income record already exists for this month. I have reviewed the conflict. No existing record will be overwritten by this demo.</label>
+      </div>
+      <div id="review-amounts"><h3 class="card-title">Extracted amounts</h3><div class="table-wrap"><table><thead><tr><th>Field</th><th>Placeholder</th><th class="num">Amount (₹)</th></tr></thead><tbody id="review-rows"></tbody></table></div><p class="muted">Verify earnings, deductions and net pay against your original document.</p></div>
+      <p class="error" id="review-error" role="alert"></p>
+      <div class="controls review-footer"><button class="btn-ghost" id="review-back">Back to masked preview</button><button class="btn-ghost" id="review-cancel">Cancel</button><button class="btn" id="review-confirm">Confirm destination &amp; save (demo)</button></div>
+    </div></div>
+  </details>
+  <details class="card settings-panel" id="recurring-panel">
+    <summary>Recurring expenses</summary>
+    <div class="panel-content"><p class="muted">Configure expected monthly payments. Rules are saved in local JSON. Due payments are recorded on launch, after rule changes, and while the app is open. Missed months are caught up. These are expected payments, not verified transactions.</p>
+<div class="setting"><div><div class="muted">Active monthly total</div><div class="stat-val c-red" id="rec-total">₹0</div></div><button class="btn" id="rec-add">Add recurring expense</button></div>
+<p class="muted" id="rec-status" role="status"></p><div class="controls"><button class="btn-ghost" id="rec-check">Check due payments</button></div><div class="list" id="rec-list"></div><p class="hint">Hover over a rule or press and hold to edit or remove. Changes apply to future payments.</p></div>
+  </details>
+  <details class="card settings-panel" id="pagination-panel"><summary>Table display &amp; pagination</summary><div class="panel-content"><p class="muted">Choose the number of rows shown on each page. Changes apply immediately and are saved on this device.</p><div class="inline"><div class="field"><label for="page-size-earn">Earnings rows per page</label><select id="page-size-earn"><option value="5">5 rows</option><option value="10" selected>10 rows</option><option value="20">20 rows</option><option value="50">50 rows</option></select></div><div class="field"><label for="page-size-exp">Expenses rows per page</label><select id="page-size-exp"><option value="5">5 rows</option><option value="10" selected>10 rows</option><option value="20">20 rows</option><option value="50">50 rows</option></select></div><div class="field"><label for="page-size-history">Import history rows per page</label><select id="page-size-history"><option value="5" selected>5 rows</option><option value="10">10 rows</option><option value="20">20 rows</option><option value="50">50 rows</option></select></div></div></div></details>
+  <details class="card settings-panel"><summary>Data &amp; backup</summary><div class="panel-content">
+    <div class="setting">
+      <div><p class="muted">Saved in local JSON, not encrypted. Backups exclude masking values and API keys.</p></div>
+      <div class="controls"><button class="btn-ghost" id="export">Export backup</button><button class="btn-ghost" id="restore">Restore backup</button><button class="btn-ghost" id="clear">Clear data</button></div>
+    </div>
+    <input type="file" id="import-file" accept=".json,application/json" hidden>
+  </div></details>
+  <details class="card settings-panel"><summary>AI financial assistant <span class="badge amber">Coming soon</span></summary><div class="panel-content"><p class="muted">Ask questions about income, expenses, budgets and business records in natural language. The assistant will use read-only, validated queries against the selected storage, including local JSON, SQL and NoSQL databases.</p><div class="paper"><strong>Example questions</strong><p>What were my biggest expenses last month?</p><p>Compare income and expenses across the last six months.</p><p>Which store had the highest operating expenses this quarter?</p></div><p class="muted">Planned safeguards: scoped read-only access, query validation, result limits, and explicit consent before sharing financial information with an external AI provider. Database credentials will never be sent to AI.</p></div></details>
+  <details class="card settings-panel"><summary>Business &amp; store management <span class="badge amber">Coming soon</span></summary><div class="panel-content"><p class="muted">Future support for separate business or store workspaces, growing transaction history, reporting and optional database storage. Multi-user access, permissions and business-specific workflows will require additional development.</p></div></details>
+  <details class="card settings-panel"><summary>Mobile expense integration <span class="badge amber">Coming soon</span></summary><div class="panel-content"><div class="setting"><div><p class="muted">Capture expenses on your phone and sync them with fin.track. Planned for a future release.</p></div></div></div></details>
+  <details class="card settings-panel" id="updates-panel"><summary>About &amp; updates</summary><div class="panel-content"><h3>fin.track <span class="muted" id="app-version"></span></h3><p class="muted">Check published Windows releases. No financial data or credentials are sent. Use only the official trusted release repository.</p><div class="field"><label for="update-repo">Release repository (owner/repository)</label><input id="update-repo" placeholder="owner/fintrack"></div><label><input type="checkbox" id="update-auto"> Automatically check on startup</label><div class="controls"><button class="btn-ghost" id="update-save">Save update preferences</button><button class="btn" id="update-check">Check for updates</button><button class="btn" id="update-download" hidden>Download verified installer</button><button class="btn-ghost" id="update-open" hidden>Open installer folder</button></div><p id="update-status" class="muted" role="status">Configure a release repository first.</p><p id="update-notes" class="muted" style="white-space:pre-wrap"></p></div></details>
+</section>
+</main>
+</div>
+<div class="bottom-nav">
+  <button class="bn-item active" data-sheet="earnings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-4 0v2"/></svg>
+    Earnings
+  </button>
+  <button class="bn-item" data-sheet="expenses">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 8h20v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8z"/><path d="M6 8V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2"/></svg>
+    Expenses
+  </button>
+  <button class="bn-item" data-sheet="summary">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    Summary
+  </button>
+  <button class="bn-item" data-sheet="budgets"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Budgets</button>
+    <button class="bn-item" data-sheet="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/></svg>Settings</button>
+</div>
+
+
+<input type="file" id="document-upload" accept=".pdf,application/pdf" multiple hidden><div class="actions" id="actions" role="toolbar" aria-label="Actions" hidden></div>
+<dialog id="dialog"></dialog>
+<div class="toast" id="toast" role="status"></div>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<div id="disk-status" role="status" title="Data is saved in modular local JSON files. Wait until Saved locally before closing. Click to retry a failed save." style="position:fixed;bottom:8px;right:12px;z-index:610;font-size:11px;color:var(--text-2);background:var(--surface);padding:4px 8px;border-radius:6px">Connecting to local storage…</div>
+<div id="app-errors" aria-live="polite"></div>
+<section id="startup-recovery" hidden><div class="card"><h2 class="page-title">Unable to open fin.track</h2><p id="startup-reason" role="alert"></p><p class="muted">Your existing data has not been reset. Check disk space and permissions. If files are corrupted, close the application, back up the FinTrack data folder, and follow the recovery instructions in README.md.</p><button class="btn" id="startup-retry">Retry startup</button></div></section>
+<script>
+const errorHost=document.getElementById('app-errors');
+function reportError(code){try{Promise.resolve(window.pywebview?.api?.report_ui_error?.(code)).catch(()=>{});}catch{}}
+function clearError(key){document.getElementById('error-'+key)?.remove();}
+function showError(key,title,message,code,retry=null,blocking=false){
+  clearError(key);const panel=document.createElement('div');panel.id='error-'+key;panel.className='app-error';panel.setAttribute('role','alert');
+  const head=document.createElement('strong');head.textContent=title;const body=document.createElement('p');body.textContent=message;const meta=document.createElement('small');meta.textContent='Error: '+code;panel.append(head,body,meta);
+  const controls=document.createElement('div');controls.className='controls';const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn-ghost';b.textContent=label;b.onclick=fn;controls.append(b);};
+  button('Copy error code',async()=>{try{await navigator.clipboard.writeText(code);meta.textContent='Copied: '+code;}catch{meta.textContent='Copy manually: '+code;}});
+  if(retry)button('Retry',()=>{clearError(key);retry();});if(!blocking)button('Dismiss',()=>clearError(key));panel.append(controls);errorHost.append(panel);
+}
+function startupFailure(message){document.querySelector('.app').inert=true;document.getElementById('startup-reason').textContent=message;document.getElementById('startup-recovery').hidden=false;reportError('UI_STARTUP');}
+let startupStarted=false;
+const startupTimer=setTimeout(()=>{if(!startupStarted)startupFailure('Desktop connection unavailable (UI_STARTUP). Launch fin.track through main.py or start.bat, not by opening HTML directly.');},15000);
+document.getElementById('startup-retry').onclick=()=>{if(window.pywebview?.api && !startupStarted)startApp();else location.reload();};
+window.addEventListener('error',e=>{if(!e.error)return;reportError('UI_UNEXPECTED');showError('unexpected','Unexpected application error','An operation did not finish normally. Check the save status before restarting. No technical details were logged.','UI_UNEXPECTED');});
+window.addEventListener('unhandledrejection',()=>{reportError('UI_UNEXPECTED');showError('unexpected','Unexpected operation failure','Retry the operation or restart after checking the save status.','UI_UNEXPECTED');});
+// A slow request is not cancelled: retrying a still-running write could overwrite newer data.
+async function guardedCall(method,...args){
+  const timer=setTimeout(()=>{reportError('UI_SLOW');showError('slow-'+method,'Operation taking longer than expected','The local operation is still pending. Do not retry or close the application until it finishes.','UI_SLOW');},30000);
+  try{return await window.pywebview.api[method](...args);}
+  catch{throw Error('Desktop connection failed. Check that fin.track is running and retry.');}
+  finally{clearTimeout(timer);clearError('slow-'+method);}
+}
+async function startApp(){
+if(startupStarted)return;startupStarted=true;clearTimeout(startupTimer);document.getElementById('startup-recovery').hidden=true;
+const status = document.getElementById('disk-status');
+let initial;
+try { initial = await guardedCall('run_recurring'); } catch { initial = {ok:false}; }
+if (!initial.ok) { status.textContent=initial.error || 'Unable to load local data. Close and check the data files.'; status.style.color='var(--red)'; startupStarted=false;startupFailure(initial.error || 'Unable to connect to local storage.'); return; }
+const diskValues = Object.assign(Object.create(null), initial.values);
+let writeQueue = Promise.resolve(), pendingWrites = 0, writeFailed = false, lastWriteError = "", recurringTimer, checkingRecurring=false, importRecovery=false;
+function queueSave() {
+  const snapshot = {...diskValues}; pendingWrites++; status.textContent='Saving locally…';
+  writeQueue = writeQueue.then(async () => {
+    try { const result = await guardedCall('save_state',snapshot); if (!result.ok) throw Error(result.error || "Local storage unavailable"); writeFailed=false; lastWriteError=""; clearError("save"); }
+    catch (err) { writeFailed=true; lastWriteError=err.message || "Local storage unavailable"; showError("save","Changes not saved",lastWriteError+" Your latest changes are still in this window. Retry before closing.","DATA_SAVE",()=>{if(!pendingWrites)queueSave();},true); }
+    finally { pendingWrites--; status.textContent=writeFailed?'Save failed — click to retry':pendingWrites?'Saving locally…':'Saved locally'; status.style.color=writeFailed?'var(--red)':'var(--text-2)'; status.title=writeFailed?lastWriteError+' Click to retry.':'Wait for Saved locally before closing.'; if(writeFailed) status.textContent='Save failed — '+lastWriteError+' Click to retry'; }
+  });
+}
+status.onclick = () => { if(writeFailed&&!pendingWrites) queueSave(); };
+window.addEventListener("beforeunload",e=>{if(pendingWrites||writeFailed||clearingData||importBusy||checkingRecurring||importRecovery){e.preventDefault();e.returnValue="";}});
+status.textContent='Local storage ready';
+document.querySelector('.app').inert=false;
+
+const $ = id => document.getElementById(id);
+function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag);
+  if (tag === 'button') el.type = 'button';
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on') || k in el) el[k] = v;
+    else el.setAttribute(k, v);
+  }
+  el.append(...kids.filter(k => k !== null && k !== undefined && k !== false));
+  return el;
+}
+// Buttons and the Enter key call actions directly, so they also work in previews that block form submission.
+function onSubmit(box, run) {
+  box.querySelector('[data-submit]').onclick = run;
+  box.onkeydown = e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); run(); } };
+}
+const load = (k, d) => { try { return JSON.parse(diskValues[k]) ?? d; } catch { return d; } };
+const loadText = k => { try { return diskValues[k] || ''; } catch { return ''; } };
+const storeRaw = (k, v) => { try { diskValues[k] = v; queueSave(); return true; } catch { return false; } };
+const store = (k, v) => storeRaw(k, JSON.stringify(v));
+
+// ── Financial state starts empty on a new installation ──
+const CAT_COLORS = { Food:'green', Transport:'blue', Bills:'amber', Shopping:'red', Health:'green', Misc:'amber' };
+const VIA = ['UPI','Credit Card','Debit Card','Cash','Net Banking'];
+const WORDS = { hra:'HRA', lta:'LTA', pf:'PF', tds:'TDS', stt:'STT', pnl:'P&L' };
+const RESERVED = ['period','__proto__','constructor','prototype','_record_id','__new_source__'];
+const newId = () => globalThis.crypto?.randomUUID?.() || 'ft-'+Date.now()+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2);
+
+const saved = load('fin-records-v1', null);
+let earnings = saved?.earnings ?? {};
+let expenses = saved?.expenses ?? [];
+let budgets = load('fin-budgets', []);
+let categories = load('fin-categories', Object.keys(CAT_COLORS));
+
+// Give every source its own column list and net column, keeping old data as it is.
+function normalize() {
+  if (!Object.keys(earnings).length) earnings = { Salary:{ id:newId(), color:'blue', rows:[] } };
+  for (const s of Object.values(earnings)) {
+    s.id ||= newId();
+    for(const r of s.rows) r._record_id ||= newId();
+    s.netKey ||= s.rows.some(r => 'net_gain' in r) ? 'net_gain' : 'net';
+    s.labels ||= {};
+    s.columns = [...new Set([...(s.columns || []), ...s.rows.flatMap(Object.keys)])].filter(k => k !== 'period' && k !== '_record_id' && k !== s.netKey);
+  }
+  for(const r of [...expenses,...budgets]) r.id ||= newId();
+  categories = [...new Set([...categories, ...expenses.map(e => e.category), ...budgets.map(b => b.category)])];
+}
+normalize();
+
+let activeSource = Object.keys(earnings)[0];
+let activeCat = 'All';
+let freshExpense = null;
+let earnSort = { col:'period', dir:1 };
+let expSort = { col:'date', dir:-1 };
+
+// ── Formatting and dates ──
+const money = n => (n < 0 ? '−₹' : '₹') + Math.abs(n).toLocaleString('en-IN', { maximumFractionDigits:2 });
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const thisMonth = () => today().slice(0,7);
+function shiftMonth(m, by) { const [y, mo] = m.split('-').map(Number); const d = new Date(y, mo - 1 + by, 1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; }
+const monthName = m => new Date(m + '-02T12:00:00').toLocaleDateString('en', { month:'short', year:'numeric' });
+const dataMonths = () => [...Object.values(earnings).flatMap(s => s.rows.map(r => r.period)), ...expenses.map(e => e.date.slice(0,7))].sort();
+function allMonths() {
+  const keys = [...dataMonths(), ...budgets.map(b => b.month), thisMonth()].sort();
+  const list = []; let m = keys[0] < shiftMonth(thisMonth(), -11) ? keys[0] : shiftMonth(thisMonth(), -11);
+  const end = keys.at(-1);
+  while (m <= end && list.length < 600) { list.push(m); m = shiftMonth(m, 1); }
+  return list;
+}
+function fill(select, options, value) {
+  select.replaceChildren(...options.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return h('option', { value:v }, l); }));
+  select.value = value;
+  if (select.selectedIndex < 0) select.selectedIndex = 0;
+}
+const monthSelects = ['earn-from','earn-to','exp-from','exp-to','sum-period','sum-start','sum-end','budget-month'];
+function defaults() {
+  const data = dataMonths(), now = thisMonth();
+  const end = data.at(-1) > now ? data.at(-1) : now;
+  const floor = shiftMonth(end, -5);
+  const start = data.find(m => m >= floor) || floor;
+  const latest = data.filter(m => m <= now).at(-1) || now;
+  return { 'earn-from':start, 'earn-to':end, 'exp-from':start, 'exp-to':end, 'sum-period':latest, 'sum-start':start, 'sum-end':end, 'budget-month':now };
+}
+function refreshMonths(reset) {
+  const options = allMonths().map(m => [m, monthName(m)]), d = defaults();
+  for (const id of monthSelects) fill($(id), options, reset ? d[id] : $(id).value || d[id]);
+}
+function showMonth(prefix, m) {
+  refreshMonths();
+  if (m < $(prefix+'-from').value) $(prefix+'-from').value = m;
+  if (m > $(prefix+'-to').value) $(prefix+'-to').value = m;
+}
+
+// ── Dropdowns and calendars (one shared design) ──
+let pop = null, popOwner = null;
+function closePop(refocus) {
+  if (!pop) return;
+  pop.remove(); pop = null;
+  popOwner.setAttribute('aria-expanded', 'false');
+  if (refocus) popOwner.focus();
+  popOwner = null;
+}
+function placePop() {
+  const keep = pop.scrollTop;
+  pop.style.maxHeight = 'none';
+  const r = popOwner.getBoundingClientRect();
+  pop.style.minWidth = r.width + 'px';
+  const w = pop.offsetWidth, below = innerHeight - r.bottom - 12, above = r.top - 12;
+  const up = pop.scrollHeight > below && above > below;
+  pop.style.maxHeight = Math.min(340, up ? above : below) + 'px';
+  pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
+  pop.style.top = (up ? r.top - pop.offsetHeight - 4 : r.bottom + 4) + 'px';
+  pop.scrollTop = keep;
+}
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function enhance(el, label) {
+  if(el.classList.contains('native'))return;
+  const kind = el.tagName === 'SELECT' ? 'select' : el.type;
+  const proto = Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value');
+  if (kind !== 'select') el.type = 'hidden';
+  el.classList.add('native');
+  const text = h('span'), button = h('button', { class:'dd ' + kind, id:el.id + '-btn', 'aria-haspopup':'true', 'aria-expanded':'false' }, text);
+  label ||= document.querySelector(`label[for="${el.id}"]`);
+  const name = label?.textContent || el.getAttribute('aria-label') || '';
+  if (label) label.htmlFor = button.id;
+  function paint() {
+    const v = el.value;
+    text.textContent = kind === 'select' ? el.selectedOptions[0]?.textContent ?? '' : !v ? (kind === 'month' ? 'Select month' : 'Select date')
+      : kind === 'month' ? monthName(v) : new Date(v + 'T12:00:00').toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
+    button.hidden = el.hidden; button.disabled = el.disabled;
+    button.setAttribute('aria-label', `${name}: ${text.textContent}`);
+  }
+  Object.defineProperty(el, 'value', { get:() => proto.get.call(el), set:v => { proto.set.call(el, v); paint(); } });
+  new MutationObserver(paint).observe(el, { attributes:true, childList:true });
+  el.after(button);
+  paint();
+  const pick = v => { el.value = v; closePop(true); el.dispatchEvent(new Event('change')); };
+  button.onclick = () => {
+    if (popOwner === button) return closePop();
+    closePop(); hideActions();
+    popOwner = button; button.setAttribute('aria-expanded', 'true');
+    pop = h('div', { class:'pop ' + kind });
+    (button.closest('dialog') || document.body).append(pop);
+    let view = el.value || (kind === 'month' ? thisMonth() : today()), mode = kind;
+    const nav = (title, step, onTitle) => h('div', { class:'pop-nav' },
+      h('button', { 'aria-label':'Previous', onclick:() => step(-1) }, '‹'),
+      h('button', { class:'pop-title', disabled:!onTitle, onclick:onTitle }, title),
+      h('button', { 'aria-label':'Next', onclick:() => step(1) }, '›'));
+    const cell = (label, selected, current, onclick) => h('button', { 'data-nav':'', class:(selected ? 'selected ' : '') + (current ? 'current' : ''), onclick }, label);
+    function draw(focus) {
+      if (mode === 'select') pop.replaceChildren(...[...el.options].map(o => cell(o.textContent, o.value === el.value, false, () => pick(o.value))));
+      else if (mode === 'month') {
+        const year = Number(view.slice(0,4));
+        pop.className = 'pop month';
+        pop.replaceChildren(nav(String(year), s => { view = (year + s) + view.slice(4); draw(); }), h('div', { class:'grid3' }, ...Array.from({ length:12 }, (_, i) => {
+          const m = `${year}-${String(i+1).padStart(2,'0')}`;
+          return cell(new Date(year, i, 1).toLocaleDateString('en', { month:'short' }), el.value.startsWith(m), m === thisMonth(),
+            () => { if (kind === 'month') return pick(m); view = m + '-01'; mode = 'date'; draw(true); });
+        })));
+      } else {
+        const month = view.slice(0,7), first = new Date(month + '-01T12:00:00');
+        const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+        pop.className = 'pop date';
+        pop.replaceChildren(
+          nav(first.toLocaleDateString('en', { month:'long', year:'numeric' }), s => { view = shiftMonth(month, s) + '-01'; draw(); }, () => { mode = 'month'; draw(true); }),
+          h('div', { class:'grid7' }, ...['Su','Mo','Tu','We','Th','Fr','Sa'].map(d => h('span', {}, d)), ...Array.from({ length:first.getDay() }, () => h('i')),
+            ...Array.from({ length:count }, (_, i) => { const d = iso(new Date(first.getFullYear(), first.getMonth(), i + 1, 12)); return cell(String(i + 1), d === el.value, d === today(), () => pick(d)); })),
+          h('button', { class:'pop-today', onclick:() => pick(today()) }, 'Today'));
+      }
+      placePop();
+      if (focus) (pop.querySelector('[data-nav].selected') || pop.querySelector('[data-nav].current') || pop.querySelector('[data-nav]'))?.focus({ preventScroll:true });
+    }
+    draw();
+    const selected = pop.querySelector('.selected');
+    if (selected) pop.scrollTop = selected.offsetTop - pop.clientHeight / 2;
+    (selected || pop.querySelector('.current') || pop.querySelector('[data-nav]'))?.focus({ preventScroll:true });
+  };
+}
+document.addEventListener('pointerdown', e => { if (pop && !pop.contains(e.target) && !popOwner.contains(e.target)) closePop(); });
+document.addEventListener('keydown', e => {
+  if (!pop) return;
+  if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); return closePop(true); }
+  if (e.key === 'Tab') return closePop(true);
+  const cols = pop.classList.contains('date') ? 7 : pop.classList.contains('month') ? 3 : 1;
+  const step = { ArrowLeft:-1, ArrowRight:1, ArrowUp:-cols, ArrowDown:cols }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  const cells = [...pop.querySelectorAll('[data-nav]')], at = cells.indexOf(document.activeElement);
+  cells[Math.max(0, Math.min(cells.length - 1, at < 0 ? 0 : at + step))]?.focus();
+}, true);
+// Keep an open menu attached to its field while the page scrolls.
+addEventListener('scroll', e => {
+  if (!pop || pop.contains(e.target)) return;
+  const r = popOwner.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > innerHeight) closePop(); else placePop();
+}, true);
+addEventListener('resize', () => closePop());
+
+// ── Toast, dialog ──
+let toastTimer;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600); }
+const dlg = $('dialog');
+dlg.addEventListener('close', () => closePop());
+function openDialog({ title, text, fields = [], extra, save = 'Save', danger, onSave }) {
+  hideActions(); closePop();
+  const controls = {}, checks = [];
+  const error = h('p', { class:'error', role:'alert' });
+  const form = h('div', {}, h('h2', { class:'page-title' }, title), text && h('p', { class:'muted' }, text));
+  for (const f of fields) {
+    const input = f.options ? h('select') : h('input', { type:f.type || 'text', autocomplete:'off', placeholder:f.placeholder || '' });
+    input.id = 'd-' + Object.keys(controls).length;
+    if (f.type === 'number') { input.step = 'any'; if (f.min !== undefined) input.min = f.min; }
+    if (f.options) fill(input, f.options, f.value); else input.value = f.value ?? '';
+    controls[f.key] = input;
+    checks.push({ ...f, input });
+    const label = h('label', { htmlFor:input.id }, f.label);
+    form.append(h('div', { class:'field' }, label, input));
+    if (f.options || f.type === 'month' || f.type === 'date') enhance(input, label);
+  }
+  const readExtra = extra?.(form);
+  form.append(error, h('div', { class:'dialog-actions' },
+    h('button', { type:'button', class:'btn-ghost', onclick:() => dlg.close() }, 'Cancel'),
+    h('button', { class:'btn' + (danger ? ' danger' : ''), 'data-submit':'' }, save)));
+  onSubmit(form, () => {
+    try {
+      for (const f of checks) {
+        const v = f.input.value.trim();
+        if (f.input.validity.badInput) throw Error(`Enter a valid number for ${f.label}.`);
+        if (f.required !== false && !v) throw Error(`Enter ${f.label}.`);
+        if (v && f.min !== undefined && Number(v) < f.min) throw Error(`${f.label} must be more than zero.`);
+      }
+      onSave(Object.fromEntries(Object.entries(controls).map(([k, c]) => [k, c.value])), readExtra?.()); dlg.close();
+    } catch (err) { error.textContent = err.message; }
+  });
+  dlg.replaceChildren(form);
+  if (!dlg.open) dlg.showModal();
+}
+const confirmRemove = (title, fn, text) => openDialog({ title, text, save:'Remove', danger:true, onSave:fn });
+function validName(v, taken = []) {
+  v = v.trim();
+  if (!v || RESERVED.includes(v) || ['All','Auto'].includes(v)) throw Error('Enter a different name.');
+  if (taken.some(t => t.toLowerCase() === v.toLowerCase())) throw Error('That name already exists.');
+  return v;
+}
+
+// ── Hover actions (mouse hover, press and hold on touch, keyboard focus) ──
+const actionsOf = new WeakMap();
+const menu = $('actions');
+let target = null, showTimer, hideTimer, holdTimer, holdStart, held = false;
+function withActions(el, list) { actionsOf.set(el, list); el.dataset.actions = ''; return el; }
+function hideActions() { clearTimeout(showTimer); clearTimeout(hideTimer); menu.hidden = true; target = null; }
+function showActions(el, x) {
+  clearTimeout(hideTimer);
+  if (!el.isConnected) return;
+  target = el;
+  menu.replaceChildren(...actionsOf.get(el).map(a => h('button', { type:'button', class:a.danger ? 'danger' : '', onclick:() => { hideActions(); a.run(); } }, a.label)));
+  menu.hidden = false;
+  const r = el.getBoundingClientRect(), m = menu.getBoundingClientRect();
+  // Sit just above the item, beside the pointer, so the item itself stays readable.
+  const left = x === undefined ? r.right - m.width : x + 10;
+  const above = r.top - m.height + 5;
+  menu.style.left = Math.max(6, Math.min(innerWidth - m.width - 6, left)) + 'px';
+  menu.style.top = (above > 6 ? above : r.bottom - 5) + 'px';
+}
+const hit = e => e.target.closest?.('[data-tip]') ? null : e.target.closest?.('[data-actions]');
+const later = () => { clearTimeout(hideTimer); hideTimer = setTimeout(hideActions, 280); };
+let hovered = null, pointerX = 0;
+document.addEventListener('pointermove', e => {
+  pointerX = e.clientX;
+  if (holdStart && Math.hypot(e.clientX - holdStart[0], e.clientY - holdStart[1]) > 10) clearTimeout(holdTimer);
+});
+document.addEventListener('pointerover', e => {
+  if (e.pointerType === 'touch') return;
+  if (menu.contains(e.target)) { clearTimeout(showTimer); clearTimeout(hideTimer); hovered = null; return; }
+  const el = hit(e);
+  if (el === hovered) { if (el && el === target) clearTimeout(hideTimer); return; }
+  hovered = el; clearTimeout(showTimer);
+  if (!el) { if (target) later(); return; }
+  if (el === target) { clearTimeout(hideTimer); return; }
+  // A short pause lets the pointer travel to the menu without it jumping to another item.
+  pointerX = e.clientX;
+  showTimer = setTimeout(() => showActions(el, pointerX), target ? 220 : 90);
+});
+document.documentElement.addEventListener('pointerleave', e => { if (e.pointerType === 'touch') return; hovered = null; clearTimeout(showTimer); if (target) later(); });
+document.addEventListener('pointerdown', e => {
+  held = false;
+  if (menu.contains(e.target)) return;
+  clearTimeout(showTimer);
+  const el = hit(e);
+  if (el !== target) hideActions();
+  if (e.pointerType === 'touch' && el) {
+    holdStart = [e.clientX, e.clientY];
+    holdTimer = setTimeout(() => { held = true; showActions(el, e.clientX - 60); }, 500);
+  }
+});
+for (const type of ['pointerup','pointercancel']) document.addEventListener(type, () => { clearTimeout(holdTimer); holdStart = null; });
+document.addEventListener('click', e => { if (held && !menu.contains(e.target)) { held = false; e.preventDefault(); e.stopPropagation(); } }, true);
+document.addEventListener('click', e => {
+  const el = hit(e);
+  if (el && el.tabIndex === 0 && el.tagName !== 'BUTTON' && el.tagName !== 'TH' && e.pointerType === 'mouse') showActions(el, e.clientX);
+});
+document.addEventListener('contextmenu', e => { const el = hit(e); if (el) { e.preventDefault(); showActions(el, e.clientX - 10); } });
+document.addEventListener('focusin', e => {
+  if (menu.contains(e.target)) return;
+  const el = hit(e);
+  if (el && e.target.matches(':focus-visible')) showActions(el); else if (!el) hideActions();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') return hideActions();
+  if (!target) return;
+  if (e.key === 'Tab' && !e.shiftKey && target.contains(e.target)) { e.preventDefault(); menu.firstElementChild.focus(); }
+  else if (e.key === 'Enter' && e.target === target && target.tagName !== 'BUTTON') { e.preventDefault(); const run = actionsOf.get(target)[0].run; hideActions(); run(); }
+});
+addEventListener('scroll', hideActions, true);
+addEventListener('resize', hideActions);
+const rowActions = (edit, remove, first = 'Edit') => [{ label:first, run:edit }, ...(remove ? [{ label:'Remove', run:remove, danger:true }] : [])];
+
+// ── Tooltips (info buttons and increase / decrease badges) ──
+const tip = $('tip'), tips = new WeakMap();
+let tipOwner = null;
+function setTip(el, title, lines) { tips.set(el, [title, lines]); el.dataset.tip = ''; el.tabIndex = 0; el.setAttribute('aria-label', [title, ...lines].join('. ')); return el; }
+const info = (title, lines) => setTip(h('button', { class:'info' }, 'i'), title, lines);
+function hideTip() { tip.hidden = true; tipOwner = null; }
+function showTip(el) {
+  const [title, lines] = tips.get(el);
+  tipOwner = el; hideActions();
+  tip.replaceChildren(h('strong', {}, title), ...lines.map(l => h('div', {}, l)));
+  tip.hidden = false;
+  const r = el.getBoundingClientRect(), t = tip.getBoundingClientRect();
+  tip.style.left = Math.max(8, Math.min(innerWidth - t.width - 8, r.left + r.width / 2 - t.width / 2)) + 'px';
+  tip.style.top = (r.top - t.height - 8 > 8 ? r.top - t.height - 8 : r.bottom + 8) + 'px';
+}
+const tipTarget = e => e.target.closest?.('[data-tip]');
+document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const el = tipTarget(e); if (el) { if (el !== tipOwner) showTip(el); } else hideTip(); });
+document.addEventListener('pointerdown', e => { if (!tipTarget(e)) hideTip(); });
+document.addEventListener('click', e => { const el = tipTarget(e); if (el) showTip(el); });
+document.addEventListener('focusin', e => { const el = tipTarget(e); if (el && e.target.matches(':focus-visible')) showTip(el); });
+document.addEventListener('focusout', hideTip);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
+addEventListener('scroll', hideTip, true);
+addEventListener('resize', hideTip);
+
+// ── Numbers that count up when a page is opened ──
+const counters = new WeakMap();
+function count(n, format = money) { const el = h('span', { class:'count' }, format(n)); counters.set(el, { n, format }); return el; }
+function countUp(root) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  root.querySelectorAll('.count').forEach(el => {
+    const { n, format } = counters.get(el), final = format(n);
+    cancelAnimationFrame(el.frame);
+    el.textContent = format(0);
+    let start;
+    const step = now => {
+      start ??= now;
+      const t = Math.min(1, (now - start) / 900);
+      el.textContent = t === 1 ? final : format(Math.round(n * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) el.frame = requestAnimationFrame(step);
+    };
+    el.frame = requestAnimationFrame(step);
+  });
+}
+const listing = pairs => { const shown = pairs.slice(0, 8).map(([k, v]) => `${k}: ${money(v)}`); if (pairs.length > 8) shown.push(`+ ${pairs.length - 8} more`); return shown; };
+
+// ── Shared pieces ──
+const emptyRow = (span, text) => h('tr', { class:'empty' }, h('td', { colSpan:span }, text));
+function emptyState(title, description, label, action) {
+  const icon=h('span',{'aria-hidden':'true'}); icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M7 10h10M7 14h6"/></svg>';
+  return h('div',{class:'empty-state'},icon,h('strong',{},title),h('p',{},description),label?h('button',{class:'btn-ghost',onclick:action},label):null);
+}
+const emptyDataRow=(span,...args)=>h('tr',{class:'empty'},h('td',{colSpan:span},emptyState(...args)));
+function sortHeader(label, key, sort, render, cls = '') {
+  const th = h('th', { class:cls }, h('button', { type:'button', onclick:() => { if (sort.col === key) sort.dir *= -1; else { sort.col = key; sort.dir = 1; } render(); } }, label));
+  if (sort.col === key) th.setAttribute('aria-sort', sort.dir === 1 ? 'ascending' : 'descending');
+  return th;
+}
+function chip(cur, prev, label, { lessIsGood = false, percent = false, now = 'This month' } = {}) {
+  if (prev === null) return null;
+  const diff = cur - prev, show = n => percent ? n + '%' : money(n);
+  const amount = percent ? Math.abs(diff) + (Math.abs(diff) === 1 ? ' pt' : ' pts') : money(Math.abs(diff));
+  const good = (diff > 0) !== lessIsGood;
+  const el = h('span', { class:'chip' + (diff ? good ? ' good' : ' bad' : '') }, diff ? `${diff > 0 ? '↑ +' : '↓ −'}${amount}` : '= same');
+  return setTip(el, diff ? `${diff > 0 ? 'Up' : 'Down'} ${amount} from ${label}` : `Same as ${label}`,
+    [`${now}: ${show(cur)}`, `${label}: ${show(prev)}`, `Change: ${diff > 0 ? '+' : diff < 0 ? '−' : ''}${amount}`]);
+}
+
+// ── Earnings ──
+const labelOf = (s, k) => s.labels[k] || (k === s.netKey ? (k === 'net_gain' ? 'Net gain' : 'Net') : k.split('_').map((w, i) => WORDS[w] || (i ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' '));
+function newKey(s, name) {
+  const label = validName(name, [...s.columns, s.netKey].map(k => labelOf(s, k)).concat('Month'));
+  const base = label.toLowerCase().replace(/\s+/g, '_');
+  let key = base, n = 2;
+  while (RESERVED.includes(key) || key === s.netKey || s.columns.includes(key)) key = base + '_' + n++;
+  return [key, label];
+}
+function addColumn(s, name) { const [key, label] = newKey(s, name); s.columns.push(key); s.labels[key] = label; return key; }
+
+function renderSources() {
+  const pills = Object.keys(earnings).map(name => withActions(
+    h('button', { type:'button', class:'pill' + (name === activeSource ? ' active' : ''), onclick:() => { activeSource = name; earnSort = { col:'period', dir:1 }; renderSources(); renderEarnings(); } }, name),
+    rowActions(() => sourceDialog(name), () => removeSource(name), 'Rename')));
+  $('source-pills').replaceChildren(...pills, h('button', { type:'button', class:'pill add', onclick:() => sourceDialog() }, '+ Source'));
+}
+function sourceDialog(old) {
+  openDialog({
+    title: old ? 'Rename source' : 'New income source',
+    fields: [{ key:'name', label:'Source name', value:old, placeholder:'Company C' },
+      ...(old ? [] : [{ key:'cols', label:'Columns, separated by commas', placeholder:'Basic, HRA, PF, TDS', required:false }])],
+    text: old ? '' : 'Month and Net are included automatically. You can add more columns later.',
+    onSave: v => {
+      const name = validName(v.name, Object.keys(earnings).filter(n => n !== old));
+      if (old) earnings = Object.fromEntries(Object.entries(earnings).map(([k, s]) => [k === old ? name : k, s]));
+      else {
+        const s = { id:newId(), color:'blue', rows:[], netKey:'net', labels:{}, columns:[] };
+        for (const c of v.cols.split(',').map(c => c.trim()).filter(c => c && !['net','month'].includes(c.toLowerCase()))) addColumn(s, c);
+        earnings[name] = s;
+      }
+      activeSource = name; changed();
+    }
+  });
+}
+function removeSource(name) {
+  if (Object.keys(earnings).length === 1) return toast('Keep at least one income source');
+  const n = earnings[name].rows.length;
+  confirmRemove(`Remove ${name}?`, () => { delete earnings[name]; if (activeSource === name) activeSource = Object.keys(earnings)[0]; changed(); },
+    n ? `This also deletes its ${n} income record${n > 1 ? 's' : ''}.` : '');
+}
+function columnDialog(key) {
+  const s = earnings[activeSource];
+  openDialog({
+    title: key ? 'Rename column' : 'Add column to ' + activeSource,
+    fields: [{ key:'name', label:'Column name', value:key ? labelOf(s, key) : '', placeholder:'Bonus' }],
+    onSave: v => {
+      if (!key) addColumn(s, v.name);
+      else s.labels[key] = validName(v.name, [...s.columns, s.netKey].filter(k => k !== key).map(k => labelOf(s, k)).concat('Month'));
+      changed();
+    }
+  });
+}
+function removeColumn(key) {
+  const s = earnings[activeSource];
+  confirmRemove(`Remove the ${labelOf(s, key)} column?`, () => {
+    s.columns = s.columns.filter(c => c !== key); delete s.labels[key]; s.rows.forEach(r => delete r[key]); changed();
+  }, `Its values are deleted from every ${activeSource} record.`);
+}
+function incomeDialog(row) {
+  const name = activeSource, s = earnings[name], keys = [...s.columns, s.netKey];
+  openDialog({
+    title: row ? 'Edit income' : 'Add income — ' + name,
+    fields: [{ key:'period', label:'Month', type:'month', value:row?.period || thisMonth() },
+      ...keys.map(k => ({ key:'v:' + k, label:labelOf(s, k) + (k === s.netKey ? ' amount (₹)' : ''), type:'number', value:row?.[k] ?? '', required:k === s.netKey }))],
+    extra: form => {
+      const extras = [], box = h('div');
+      form.append(box, h('button', { type:'button', class:'link', onclick:() => {
+        const n = h('input', { placeholder:'Column name' }), v = h('input', { type:'number', step:'any', placeholder:'Amount' });
+        n.setAttribute('aria-label', 'New column name'); v.setAttribute('aria-label', 'New column amount');
+        extras.push([n, v]); box.append(h('div', { class:'field new-col' }, n, v)); n.focus();
+      } }, '+ Add column'));
+      return () => extras.map(([n, v]) => [n.value.trim(), v.value]).filter(x => x[0] || x[1]);
+    },
+    onSave: (v, extras) => {
+      if (!/^\d{4}-\d{2}$/.test(v.period)) throw Error('Choose a month.');
+      if (s.rows.some(r => r !== row && r.period === v.period)) throw Error('This source already has a record for that month.');
+      const next = { period:v.period, _record_id:row?._record_id || newId() };
+      for (const k of keys) next[k] = v['v:' + k] === '' ? null : Number(v['v:' + k]);
+      const draft = { ...s, columns:[...s.columns], labels:{ ...s.labels } };
+      for (const [n, value] of extras) { const k = addColumn(draft, n); next[k] = value === '' ? null : Number(value); }
+      s.columns = draft.columns; s.labels = draft.labels;
+      if (row) s.rows[s.rows.indexOf(row)] = next; else s.rows.push(next);
+      showMonth('earn', v.period); changed();
+    }
+  });
+}
+
+// Pagination is applied after filtering and sorting, never to financial totals.
+const PAGE_OPTIONS = [5,10,20,50];
+const savedPageSizes = load('fin-page-sizes-v1', {}) || {};
+const pageSizes = Object.fromEntries(['earn','exp','history'].map(k=>[k,PAGE_OPTIONS.includes(Number(savedPageSizes[k]))?Number(savedPageSizes[k]):(k==='history'?5:10)]));
+const pages = Object.fromEntries(['earn','exp','history'].map(k=>[k,{page:1,signature:null}]));
+function pageSlice(key, rows, signature, redraw){
+  const state=pages[key], size=pageSizes[key], total=rows.length, count=Math.max(1,Math.ceil(total/size));
+  if(state.signature!==signature){state.signature=signature;state.page=1;}
+  state.page=Math.min(count,Math.max(1,state.page));
+  const start=(state.page-1)*size, end=Math.min(start+size,total), el=$(key+'-pager');
+  el.hidden=!total;
+  const go=n=>{state.page=n;hideActions();redraw();};
+  el.replaceChildren(h('span',{'role':'status'},total?`Showing ${start+1}–${end} of ${total}`:'No records'),
+    h('div',{class:'pager-controls'},
+      h('button',{class:'btn-ghost',disabled:state.page===1,onclick:()=>go(1),'aria-label':'First page'},'«'),
+      h('button',{class:'btn-ghost',disabled:state.page===1,onclick:()=>go(state.page-1)},'Previous'),
+      h('span',{class:'pager-position'},`Page ${state.page} of ${count}`),
+      h('button',{class:'btn-ghost',disabled:state.page===count,onclick:()=>go(state.page+1)},'Next'),
+      h('button',{class:'btn-ghost',disabled:state.page===count,onclick:()=>go(count),'aria-label':'Last page'},'»')));
+  return rows.slice(start,end);
+}
+
+function renderEarnings() {
+  if(!Object.hasOwn(earnings,activeSource))activeSource=Object.keys(earnings)[0];
+  const s = earnings[activeSource], from = $('earn-from').value, to = $('earn-to').value;
+  const keys = [...s.columns, s.netKey];
+  const head = h('tr', {}, sortHeader('Month', 'period', earnSort, renderEarnings));
+  for (const k of keys) {
+    const th = sortHeader(labelOf(s, k), k, earnSort, renderEarnings, 'num');
+    head.append(withActions(th, rowActions(() => columnDialog(k), k === s.netKey ? null : () => removeColumn(k), 'Rename')));
+  }
+  head.append(h('th', { class:'add-col' }, h('button', { type:'button', onclick:() => columnDialog() }, '+ Column')));
+  $('earn-head').replaceChildren(head);
+  const span = keys.length + 2;
+  if (from > to) { pageSlice('earn', [], 'invalid', renderEarnings); return $('earn-body').replaceChildren(emptyRow(span, '“From” is after “To”')); }
+  const rows = s.rows.filter(r => r.period >= from && r.period <= to).sort((a, b) =>
+    earnSort.dir * (earnSort.col === 'period' ? a.period.localeCompare(b.period) : (a[earnSort.col] ?? 0) - (b[earnSort.col] ?? 0)));
+  const visibleRows=pageSlice('earn',rows,JSON.stringify([activeSource,from,to,earnSort]),renderEarnings);
+  if (!rows.length) return $('earn-body').replaceChildren(emptyDataRow(span, s.rows.length?'No income in this period':'No income yet',s.rows.length?'Choose another date range or add an income record.':'Add your first income record or discover PDFs with payslip sync.','Add income',()=> $('add-income').click()));
+  $('earn-body').replaceChildren(...visibleRows.map(r => {
+    const before = shiftMonth(r.period, -1), prev = s.rows.find(x => x.period === before);
+    const tr = h('tr', { tabIndex:0 }, h('td', {}, monthName(r.period)));
+    for (const k of keys) {
+      const text = r[k] == null ? '—' : money(r[k]);
+      tr.append(k === s.netKey
+        ? h('td', { class:'num pos' }, h('div', { class:'net' }, text, chip(r[k] ?? 0, prev ? prev[k] ?? 0 : null, monthName(before), { now:monthName(r.period) })))
+        : h('td', { class:'num' }, text));
+    }
+    tr.append(h('td'));
+    return withActions(tr, rowActions(() => incomeDialog(r), () => confirmRemove(`Remove ${monthName(r.period)} income?`, () => { s.rows.splice(s.rows.indexOf(r), 1); changed(); })));
+  }));
+}
+
+// ── Expenses ──
+function guessCategory(merchant) {
+  const m = merchant.toLowerCase();
+  const rules = [[/zomato|swiggy|blinkit|bigbasket|dmart|restaurant|cafe/,'Food'], [/\bola\b|uber|rapido|petrol|metro|parking|irctc|train|\bbus\b/,'Transport'],
+    [/electricity|bses|airtel|jio|\bvi\b|bsnl|broadband|water|\bgas\b|\brent\b/,'Bills'], [/amazon|flipkart|myntra|nykaa|ajio|meesho|reliance/,'Shopping'],
+    [/pharmacy|apollo|medplus|doctor|hospital|gym|\bcult|healthkart/,'Health']];
+  const guess = rules.find(([r]) => r.test(m))?.[1] || 'Misc';
+  return categories.includes(guess) ? guess : categories.includes('Misc') ? 'Misc' : categories[0];
+}
+function renderCategories() {
+  if (activeCat !== 'All' && !categories.includes(activeCat)) activeCat = 'All';
+  $('cat-pills').replaceChildren(...['All', ...categories].map(name => {
+    const b = h('button', { type:'button', class:'pill' + (name === activeCat ? ' active' : ''), onclick:() => { activeCat = name; renderCategories(); renderExpenses(); } }, name);
+    return name === 'All' ? b : withActions(b, rowActions(() => categoryDialog(name), () => removeCategory(name), 'Rename'));
+  }), h('button', { type:'button', class:'pill add', onclick:() => categoryDialog() }, '+ Category'));
+  fill($('x-category'), [['Auto','Auto'], ...categories.map(c => [c, c])], $('x-category').value || 'Auto');
+}
+function categoryDialog(old) {
+  openDialog({ title:old ? 'Rename category' : 'New category', fields:[{ key:'name', label:'Category name', value:old }], onSave:v => {
+    const name = validName(v.name, categories.filter(c => c !== old));
+    if (!old) categories.push(name);
+    else {
+      categories = categories.map(c => c === old ? name : c);
+      for (const x of [...expenses, ...budgets, ...recurring]) if (x.category === old) x.category = name;
+      if (activeCat === old) activeCat = name;
+    }
+    changed();
+  } });
+}
+function removeCategory(name) {
+  if (categories.length === 1) return toast('Keep at least one category');
+  const others = categories.filter(c => c !== name);
+  const used = expenses.filter(e => e.category === name).length, planned = budgets.filter(b => b.category === name).length, rules = recurring.filter(r=>r.category===name).length;
+  const drop = () => { categories = others; if (activeCat === name) activeCat = 'All'; changed(); };
+  if (!used && !planned && !rules) return confirmRemove(`Remove ${name}?`, drop);
+  openDialog({ title:`Remove ${name}?`, text:`It has ${used} expense(s), ${planned} budget(s) and ${rules} recurring rule(s). Choose where to move them. If that category already has a budget for the same month, its budget is kept.`,
+    fields:[{ key:'to', label:'Move to', options:others, value:others.includes('Misc') ? 'Misc' : others[0] }], save:'Remove', danger:true, onSave:v => {
+      [...expenses,...recurring].forEach(e => { if (e.category === name) e.category = v.to; });
+      budgets = budgets.filter(b => !(b.category === name && budgets.some(x => x.category === v.to && x.month === b.month)));
+      budgets.forEach(b => { if (b.category === name) b.category = v.to; });
+      drop();
+    } });
+}
+function expenseDialog(r) {
+  openDialog({ title:'Edit expense', fields:[
+    { key:'date', label:'Date', type:'date', value:r.date }, { key:'merchant', label:'Merchant', value:r.merchant },
+    { key:'amount', label:'Amount (₹)', type:'number', min:0.01, value:r.amount }, { key:'category', label:'Category', options:categories, value:r.category },
+    { key:'via', label:'Paid via', options:[...new Set([...VIA, r.via])], value:r.via }, { key:'note', label:'Note', value:r.note, required:false }],
+  onSave:v => {
+    if (!v.merchant.trim() || !(Number(v.amount) > 0)) throw Error('Enter a merchant and a positive amount.');
+    expenses[expenses.indexOf(r)] = { ...r,...v, merchant:v.merchant.trim(), amount:Number(v.amount) };
+    showMonth('exp', v.date.slice(0,7)); changed();
+  } });
+}
+const EXP_COLS = [['date','Date'], ['category','Category'], ['merchant','Merchant'], ['amount','Amount'], ['via','Paid via'], ['note','Note']];
+function renderExpenses() {
+  hideActions();
+  $('exp-head').replaceChildren(h('tr', {}, ...EXP_COLS.map(([k, l]) => sortHeader(l, k, expSort, renderExpenses, k === 'amount' ? 'num' : ''))));
+  const from = $('exp-from').value, to = $('exp-to').value, q = $('exp-search').value.trim().toLowerCase();
+  if (from > to) { pageSlice('exp', [], 'invalid', renderExpenses); return $('exp-body').replaceChildren(emptyRow(6, '“From” is after “To”')); }
+  const rows = expenses.filter(e => {
+    const m = e.date.slice(0,7);
+    return m >= from && m <= to && (activeCat === 'All' || e.category === activeCat) && EXP_COLS.some(([k]) => String(e[k] ?? '').toLowerCase().includes(q));
+  }).sort((a, b) => expSort.dir * (expSort.col === 'amount' ? a.amount - b.amount : String(a[expSort.col] ?? '').localeCompare(String(b[expSort.col] ?? ''))));
+  const visibleRows=pageSlice('exp',rows,JSON.stringify([from,to,activeCat,q,expSort]),renderExpenses);
+  if (!rows.length) return $('exp-body').replaceChildren(emptyDataRow(6,expenses.length?'No matching expenses':'No expenses yet',expenses.length?'Try another date range, category or search.':'Record your first expense using the form above.',expenses.length?'Reset filters':'Add expense',()=>{if(expenses.length){activeCat='All'; $('exp-search').value=''; const d=defaults(); $('exp-from').value=d['exp-from']; $('exp-to').value=d['exp-to']; renderCategories();renderExpenses();}else $('x-amount').focus();}));
+  $('exp-body').replaceChildren(...visibleRows.map(r => withActions(h('tr', { tabIndex:0, class:r === freshExpense ? 'fresh' : '' },
+    h('td', {}, r.date), h('td', {}, h('span', { class:'badge ' + (CAT_COLORS[r.category] || 'amber') }, r.category)),
+    h('td', {}, r.merchant, r.recurring_reference?h('span',{class:'badge blue',style:'margin-left:8px',title:'Scheduled expected payment'},'Recurring'):null), h('td', { class:'num neg' }, '−' + money(r.amount)), h('td', {}, r.via), h('td', { class:'muted' }, r.note || '—')),
+    rowActions(() => expenseDialog(r), () => confirmRemove(`Remove the ${r.merchant} expense?`, () => { expenses.splice(expenses.indexOf(r), 1); changed(); })))));
+}
+onSubmit($('expense-form'), () => {
+  const date = $('x-date').value, merchant = $('x-merchant').value.trim(), amount = Number($('x-amount').value);
+  if (!date || !merchant || !(amount > 0) || !Number.isFinite(amount)) return toast('Enter a date, merchant and positive amount');
+  const category = $('x-category').value === 'Auto' ? guessCategory(merchant) : $('x-category').value;
+  freshExpense = { id:newId(), date, merchant, amount, category, via:$('x-via').value, note:$('x-note').value.trim() };
+  expenses.push(freshExpense);
+  const card = $('expense-form'); card.classList.remove('added'); void card.offsetWidth; card.classList.add('added');
+  setTimeout(() => { freshExpense = null; card.classList.remove('added'); }, 1800);
+  for (const id of ['x-amount','x-merchant','x-note']) $(id).value = '';
+  activeCat = 'All'; $('exp-search').value = '';
+  showMonth('exp', date.slice(0,7)); $('sum-period').value = date.slice(0,7); changed();
+  toast('Added to ' + category);
+});
+
+// ── Summary ──
+const incomeOf = (s, a, b) => s.rows.filter(r => r.period >= a && r.period <= b).reduce((t, r) => t + (r[s.netKey] ?? 0), 0);
+const spentIn = (a, b, cat) => expenses.filter(e => { const m = e.date.slice(0,7); return m >= a && m <= b && (!cat || e.category === cat); }).reduce((t, e) => t + e.amount, 0);
+function totals(a, b) { const earned = Object.values(earnings).reduce((t, s) => t + incomeOf(s, a, b), 0), spent = spentIn(a, b); return { earned, spent, net:earned - spent, rate:earned ? Math.round((earned - spent) / earned * 100) : 0 }; }
+const stat = (label, value, { cls = '', extra = null, how, format } = {}) => h('div', { class:'stat' },
+  h('div', { class:'stat-head' }, h('div', { class:'stat-label' }, label), info('How “' + label + '” is calculated', how)), h('div', { class:'stat-val ' + cls }, count(value, format)), extra);
+const bar = (width, color = 'accent') => h('div', { class:'bar-track' }, h('div', { class:'bar-fill', style:`width:${Math.max(0, Math.min(100, width))}%;background:var(--${color})` }));
+function bars(id, entries, color, none) {
+  const max = Math.max(1, ...entries.map(e => Math.abs(e[1])));
+  $(id).replaceChildren(...entries.sort((a, b) => b[1] - a[1]).map(([name, n]) =>
+    h('div', { class:'bar-row' }, h('div', { class:'bar-name', title:name }, name), bar(Math.abs(n) / max * 100, color), h('div', { class:'bar-amt' }, count(n)))));
+  if (!entries.length) $(id).append(h('p', { class:'muted' }, none));
+}
+function renderSummary() {
+  const view = $('sum-view').value, custom = view === 'custom', period = $('sum-period').value;
+  $('sum-period').hidden = custom;
+  for (const id of ['sum-start','sum-end','sum-arrow']) $(id).hidden = !custom;
+  let a = period, b = period;
+  if (view === 'quarter') a = shiftMonth(period, -2);
+  if (view === 'year') a = period.slice(0,4) + '-01';
+  if (custom) { a = $('sum-start').value; b = $('sum-end').value; }
+  $('sum-error').hidden = a <= b; $('sum-content').hidden = a > b;
+  if (a > b) return;
+  const t = totals(a, b), single = view === 'month', before = shiftMonth(period, -1), p = totals(before, before), label = monthName(before);
+  const row = c => c && h('div', {}, c), now = monthName(period);
+  const span = a === b ? monthName(a) : `${monthName(a)} to ${monthName(b)}`;
+  const bySource = Object.entries(earnings).filter(([, s]) => s.rows.some(r => r.period >= a && r.period <= b)).map(([n, s]) => [n, incomeOf(s, a, b)]);
+  const byCategory = categories.map(c => [c, spentIn(a, b, c)]).filter(x => x[1]);
+  const number = expenses.filter(e => e.date.slice(0,7) >= a && e.date.slice(0,7) <= b).length;
+  $('summary-empty').hidden=bySource.length>0||number>0;
+  if(!$('summary-empty').hidden) $('summary-empty').replaceChildren(emptyState('No financial activity in this period','Add income or expenses, or select a different date range.','Go to Earnings',()=>document.querySelector('[data-sheet="earnings"]').click()));
+  $('sum-cards').replaceChildren(
+    stat('Total earned', t.earned, { cls:'c-green', how:[`Net amount of every income source, ${span}.`, ...listing(bySource), `Total: ${money(t.earned)}`],
+      extra:row(single && p.earned ? chip(t.earned, p.earned, label, { now }) : null) }),
+    stat('Total spent', t.spent, { cls:'c-red', how:[`All ${number} expense${number === 1 ? '' : 's'} dated ${span}.`, ...listing(byCategory), `Total: ${money(t.spent)}`],
+      extra:row(single && p.spent ? chip(t.spent, p.spent, label, { now, lessIsGood:true }) : null) }),
+    stat('Net savings', t.net, { cls:'c-accent', how:['Total earned − Total spent', `${money(t.earned)} − ${money(t.spent)}`, `Result: ${money(t.net)}`],
+      extra:row(single && (p.earned || p.spent) ? chip(t.net, p.net, label, { now }) : null) }),
+    stat('Savings rate', t.rate, { cls:'c-accent', format:n => n + '%', how:t.earned ? ['Net savings ÷ Total earned × 100, rounded', `${money(t.net)} ÷ ${money(t.earned)} × 100`, `Result: ${t.rate}%`] : ['Net savings ÷ Total earned × 100', 'Shown as 0% when there are no earnings.'],
+      extra:row(single && p.earned ? chip(t.rate, p.rate, label, { now, percent:true }) : null) }));
+  $('earn-info').replaceChildren(info('How “Earnings by source” is calculated', [`Net amounts added up for each source, ${span}.`, 'Bar length is compared with the highest source.']));
+  $('exp-info').replaceChildren(info('How “Expenses by category” is calculated', [`Expenses added up for each category, ${span}.`, 'Bar length is compared with the highest category.']));
+  bars('earn-bars', bySource, 'accent', 'No earnings in this period');
+  bars('exp-bars', byCategory, 'amber', 'No expenses in this period');
+}
+
+// ── Budgets ──
+function budgetDialog(b) {
+  openDialog({ title:b ? 'Edit budget' : 'Add monthly budget', fields:[
+    { key:'month', label:'Month', type:'month', value:b?.month || $('budget-month').value },
+    { key:'category', label:'Category', options:categories, value:b?.category || categories[0] },
+    { key:'limit', label:'Limit (₹)', type:'number', min:0.01, value:b?.limit ?? '' }],
+  onSave:v => {
+    if (!/^\d{4}-\d{2}$/.test(v.month) || !(Number(v.limit) > 0)) throw Error('Choose a month and a positive limit.');
+    if (budgets.some(x => x !== b && x.month === v.month && x.category === v.category)) throw Error('That category already has a budget for this month.');
+    const next = { ...v, id:b?.id || newId(), limit:Number(v.limit) };
+    if (b) budgets[budgets.indexOf(b)] = next; else budgets.push(next);
+    refreshMonths(); $('budget-month').value = v.month; changed();
+  } });
+}
+function renderBudgets() {
+  const month = $('budget-month').value, list = budgets.filter(b => b.month === month);
+  const used = b => spentIn(month, month, b.category);
+  const limit = list.reduce((t, b) => t + b.limit, 0), spent = list.reduce((t, b) => t + used(b), 0);
+  const name = monthName(month);
+  $('budget-stats').replaceChildren(
+    stat('Budgeted', limit, { how:[`All budget limits set for ${name}.`, ...listing(list.map(b => [b.category, b.limit])), `Total: ${money(limit)}`] }),
+    stat('Spent', spent, { how:[`${name} expenses in categories that have a budget. Other categories are not counted.`, ...listing(list.map(b => [b.category, used(b)])), `Total: ${money(spent)}`] }),
+    stat('Remaining', limit - spent, { cls:limit - spent < 0 ? 'c-red' : '', how:['Budgeted − Spent', `${money(limit)} − ${money(spent)}`, `Result: ${money(limit - spent)}`] }));
+  $('budget-stats').hidden = !list.length;
+  $('budget-list').replaceChildren(...list.map(b => {
+    const x = used(b), pct = x / b.limit * 100;
+    return withActions(h('div', { class:'budget', tabIndex:0 },
+      h('div', { class:'budget-head' }, h('span', { class:'title' }, h('strong', {}, b.category), info(`How ${b.category} is calculated`, [
+        `Spent: ${b.category} expenses in ${monthName(month)} = ${money(x)}`, `Used: ${money(x)} ÷ ${money(b.limit)} × 100 = ${pct.toFixed(0)}%`,
+        `${x > b.limit ? 'Over budget' : 'Remaining'}: ${money(Math.abs(b.limit - x))}`, 'Bar turns amber from 90% and red above 100%.'])),
+        h('span', {}, count(x), ` / ${money(b.limit)}`)),
+      bar(pct, pct > 100 ? 'red' : pct >= 90 ? 'amber' : 'accent'),
+      h('p', { class:'muted' }, `${pct.toFixed(0)}% used · ${money(Math.abs(b.limit - x))} ${x > b.limit ? 'over budget' : 'remaining'}`)),
+      rowActions(() => budgetDialog(b), () => confirmRemove(`Remove the ${b.category} budget?`, () => { budgets.splice(budgets.indexOf(b), 1); changed(); })));
+  }));
+  if (!list.length) $('budget-list').append(emptyState('No budgets yet',`Set a spending limit for ${monthName(month)} to track your progress.`,'Add budget',()=> $('add-budget').click()));
+}
+
+// ── Render all and save ──
+function render() { if(!Object.hasOwn(earnings,activeSource)) activeSource=Object.keys(earnings)[0]; if(activeCat!=='All'&&!categories.includes(activeCat))activeCat='All'; hideActions(); hideTip(); renderSources(); renderEarnings(); renderCategories(); renderExpenses(); renderSummary(); renderBudgets(); }
+function applyFinancialState(values, preferred, period){Object.assign(diskValues,values);const records=load('fin-records-v1',{});earnings=records.earnings||{};expenses=records.expenses||[];budgets=load('fin-budgets',[]);categories=load('fin-categories',Object.keys(CAT_COLORS));recurring=load('fin-recurring-v1',[]);normalize();if(preferred&&Object.hasOwn(earnings,preferred))activeSource=preferred;if(!Object.hasOwn(earnings,activeSource))activeSource=Object.keys(earnings)[0];refreshMonths();if(period&&/^\d{4}-\d{2}$/.test(period)){showMonth('earn',period);$('sum-period').value=period;}render();renderRecurring();}
+function changed() {
+  diskValues['fin-records-v1']=JSON.stringify({earnings,expenses}); diskValues['fin-budgets']=JSON.stringify(budgets); diskValues['fin-categories']=JSON.stringify(categories); diskValues['fin-recurring-v1']=JSON.stringify(recurring); queueSave(); const ok=true;
+  refreshMonths(); render(); renderRecurring();
+  if (!ok) toast('Storage unavailable — changes last for this session only');
+}
+
+// ── Backup ──
+function download(name, data) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type:'application/json' }));
+  h('a', { href:url, download:name }).click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+$('export').onclick = () => download('fin.track_backup.json', { version:1, earnings, expenses, budgets, categories });
+$('restore').onclick = () => $('import-file').click();
+$('import-file').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  try {
+    const candidate = JSON.parse(await file.text());
+    const result = await guardedCall('validate_financial_backup',candidate);
+    if (!result.ok) throw Error(result.error || 'Invalid backup');
+    const d = result.backup;
+    openDialog({ title:'Restore this backup?', text:'It replaces your current income, expenses and budgets.', save:'Restore', onSave:() => {
+      ({ earnings, expenses, budgets, categories } = d); normalize(); activeSource = Object.keys(earnings)[0]; activeCat = 'All'; refreshMonths(true); changed();
+    } });
+  } catch (err) { showError('backup','Backup not restored',err.message || 'Invalid backup. Existing records are unchanged.','BACKUP',()=>$('restore').click()); }
+};
+let clearingData=false;
+async function clearFinancialData(selections,provider=loadText('fin-ai-provider')||'gemini',endpoint=loadText('fin-ai-endpoint')){
+  if(clearingData||importBusy||checkingRecurring||aiSaving||updateBusy){toast('Finish the current operation before clearing data.');return;}
+  clearingData=true;const app=document.querySelector('.app');app.inert=true;busyImport(true);
+  let attempted=false,committed=false;
+  try{
+    await writeQueue;
+    if(writeFailed){showError('clear','Resolve pending changes','Retry the failed save before clearing data.','DATA_SAVE');return;}
+    attempted=true;status.textContent='Clearing local data…';
+    const r=await guardedCall('clear_selected_data',selections,provider,endpoint);
+    if(!r.ok)throw Error(r.error||'Clear data could not be confirmed.');
+    committed=true;
+    batch=null;paintBatch();realHash=null;realGeneration++;realToken=null;
+    const panel=$('real-preview');panel.hidden=true;panel.replaceChildren();
+    importRun++;demoApproved=false;confirmedDestination=null;$('demo').hidden=true;retryImport=null;
+    $('import-feedback').hidden=true;$('sync-status').textContent='';$('history-search').value='';
+    realHistory=r.history;historyDemo=false;pages.history.page=1;paintHistory();
+    activeCat='All';for(const key of Object.keys(diskValues))delete diskValues[key];applyFinancialState(r.values);refreshMonths(true);render();
+    if(selections.includes('settings')){
+      masks=load('fin-sensitive-values',[]);renderMasks();$('folder-path').value=loadText('fin-payslip-folder');
+      $('ai-provider').value='gemini';$('ai-model').value=aiDefaults.gemini;$('ai-endpoint').value='';$('ai-key').value='';$('ai-remember').checked=false;paintAI();
+      Object.assign(automation,{privacy:true,income:true,comprehensive:false});paintAutomation();delete document.documentElement.dataset.theme;
+      for(const key of ['earn','exp','history']){pageSizes[key]=key==='history'?5:10;pages[key].page=1;$('page-size-'+key).value=String(pageSizes[key]);}
+      render();paintHistory();
+    }
+    if(selections.includes('settings')||selections.includes('credentials')){ $('ai-key').value='';$('ai-status').textContent='Check credential status before extraction.';await refreshKey(); }
+    clearError('clear');importRecovery=false;status.textContent='Saved locally';status.style.color='var(--text-2)';
+    toast('Selected data cleared');
+  }catch(e){
+    if(attempted){importRecovery=true;status.textContent=committed?'Data cleared — display refresh failed':'Clear outcome uncertain';
+      showError('clear',committed?'Data cleared — refresh failed':'Clear data could not be confirmed',committed?'Your data was cleared. Close and reopen fin.track to refresh the display.':(selections.includes('credentials')?'Credential removal may already have completed. ':'')+'Retry the same reset to recover the transaction. Other edits are blocked until recovery.','DATA_CLEAR',committed?null:()=>clearFinancialData(selections,provider,endpoint),true);
+    }else showError('clear','Unable to clear data','Check local storage and retry.','DATA_CLEAR',()=>clearFinancialData(selections,provider,endpoint));
+  }finally{clearingData=false;busyImport(false);app.inert=importRecovery;}
+}
+$('clear').onclick = () => {
+  if(importBusy||checkingRecurring||importRecovery||clearingData||aiSaving||updateBusy)return;
+  const opts=[
+    ['income','Income records','Income sources, custom columns, earnings totals and savings will be affected.'],
+    ['history','Payslip import history','Previously imported PDFs become eligible for processing again. Original files are never deleted.'],
+    ['expenses','Expense records','Expense totals, savings and budget utilization will change.'],
+    ['budgets','Budgets','Budget limits and overspending alerts will disappear.'],
+    ['recurring','Recurring expense rules','Future automatic payments stop. Existing expenses are retained unless selected.'],
+    ['settings','Application preferences','Masking values, folder, AI preferences, review options, theme and pagination reset. Reconfigure privacy before importing. Categories and update repository are retained.'],
+    ['credentials','Current provider API credential','The saved provider and endpoint key will be removed. AI extraction requires a key again. Other provider keys remain.']];
+  openDialog({title:'Clear selected data',text:'Choose what to remove. Recovery backups remain on disk. Original PDF files are never deleted.',save:'Clear selected data',danger:true,extra:form=>{
+    const items=new Map(),warnings=h('div',{class:'clear-warnings'}),confirm=h('input',{type:'checkbox',id:'clear-confirm'}),count=h('p',{class:'muted'});
+    const selected=()=>[...items].filter(([k,v])=>v.checked).map(([k])=>k);
+    const refresh=()=>{const keys=selected();confirm.checked=false;count.textContent=keys.length+' of '+opts.length+' selected';warnings.replaceChildren(...opts.filter(o=>keys.includes(o[0])).map(o=>h('p',{class:'automation-warning'},o[2])));
+      if(keys.includes('income')&&!keys.includes('history'))warnings.append(h('p',{class:'automation-warning'},'Payslip history remains: previously imported PDFs may still be skipped.'));
+      if(keys.includes('history')&&!keys.includes('income'))warnings.append(h('p',{class:'automation-warning'},'Existing income remains: re-imports may cause duplicate month conflicts.'));
+      if(keys.includes('expenses')&&!keys.includes('recurring'))warnings.append(h('p',{class:'automation-warning'},'Recurring rules remain active. Future payments can still be generated; previously generated payments will not be recreated.'));
+      const btn=form.querySelector('[data-submit]');if(btn)btn.disabled=true;};
+    form.append(h('div',{class:'controls'},h('button',{class:'btn-ghost',onclick:()=>{items.forEach(v=>v.checked=true);refresh();}},'Select all'),h('button',{class:'btn-ghost',onclick:()=>{items.forEach(v=>v.checked=false);refresh();}},'Deselect all')));
+    for(const [key,label] of opts){const check=h('input',{type:'checkbox',id:'clear-'+key});items.set(key,check);check.onchange=refresh;form.append(h('label',{class:'real-confirm'},check,h('span',{},label)));}
+    confirm.onchange=()=>{form.querySelector('[data-submit]').disabled=!confirm.checked||!selected().length;};
+    form.append(count,warnings,h('label',{class:'real-confirm'},confirm,h('span',{},'I understand the consequences of clearing the selected data.')));refresh();queueMicrotask(()=>{form.querySelector('[data-submit]').disabled=true;});
+    return ()=>{if(!confirm.checked||!selected().length)throw Error('Select data and confirm the consequences.');if(clearingData||importBusy||checkingRecurring||aiSaving||updateBusy)throw Error('Finish the current operation first.');return selected();};
+  },onSave:(_,selections)=>clearFinancialData(selections)});
+};
+
+// ── Payslip import preferences (no scanning, masking or AI is connected) ──
+let masks = load('fin-sensitive-values', []); masks = Array.isArray(masks) ? masks.filter(v => typeof v === 'string' && v.trim()) : [];
+let reveal = true;
+function saveMasks() { if (!store('fin-sensitive-values', masks)) toast('Storage unavailable — session only'); renderMasks(); invalidateDemo(); invalidateReal(); if(realHash)importFeedback('success','Masking settings changed. Select Prepare preview in import history to regenerate from the original PDF.'); }
+function renderMasks() {
+  hideActions();
+  $('mask-list').replaceChildren(...masks.map((v, i) => withActions(h('div', { class:'list-row', tabIndex:0 }, reveal ? v : '••••••••••'), rowActions(
+    () => openDialog({ title:'Edit value', fields:[{ key:'v', label:'Sensitive value', value:v }], onSave:x => { masks[i] = validName(x.v, masks.filter((_, j) => j !== i)); saveMasks(); } }),
+    () => confirmRemove('Remove this value?', () => { masks.splice(i, 1); saveMasks(); })))));
+}
+onSubmit($('mask-value').closest('.inline'), () => {
+  const v = $('mask-value').value.trim();
+  if (!v || masks.some(x => x.toLowerCase() === v.toLowerCase())) return toast('Enter a new value');
+  masks.push(v); $('mask-value').value = ''; saveMasks();
+});
+$('mask-toggle').onclick = () => { reveal = !reveal; $('mask-toggle').textContent = reveal ? 'Hide values' : 'Reveal values'; renderMasks(); };
+$('mask-export').onclick = () => download('mask_config.json', { mask_all_numbers:true, mask_images_and_logos:true, mask_amount_in_words:true, remove_pdf_metadata:true, require_preview_approval:automation.privacy, require_income_review:automation.income, sensitive_values:masks });
+$('folder-path').value = loadText('fin-payslip-folder');
+onSubmit($('folder-path').closest('.inline'), () => toast(storeRaw('fin-payslip-folder', $('folder-path').value.trim()) ? 'Folder path queued for save' : 'Storage unavailable'));
+const aiDefaults={gemini:'gemini-2.5-flash',openai:'',anthropic:'',custom:''};
+$('ai-provider').value=loadText('fin-ai-provider')||'gemini';
+$('ai-model').value=load('fin-ai-model','')||aiDefaults[$('ai-provider').value];
+$('ai-endpoint').value=loadText('fin-ai-endpoint');
+function paintAI(){const custom=$('ai-provider').value==='custom';$('ai-endpoint-field').hidden=!custom;$('ai-custom-warning').hidden=!custom;$('ai-model').placeholder=aiDefaults[$('ai-provider').value]||'Enter a vision-capable model ID';}
+paintAI();
+function paintKey(r){$('ai-key').placeholder=r.configured?'•••••••••••• (enter to replace)':'Enter API key';$('ai-key-indicator').textContent=r.configured?(r.storage==='vault'?'API key saved securely in Windows Credential Manager':'API key configured for this session'):'No API key configured';}
+async function refreshKey(){const provider=$('ai-provider').value,endpoint=$('ai-endpoint').value;try{const r=await guardedCall('ai_key_status');if(!r.ok)throw Error();if(provider===$('ai-provider').value&&endpoint===$('ai-endpoint').value&&!aiSaving)paintKey(r);}catch{$('ai-key-indicator').textContent='Unable to verify saved credential status.';}}
+$('ai-provider').addEventListener('change',()=>{$('ai-key').value='';$('ai-remember').checked=false;$('ai-model').value=aiDefaults[$('ai-provider').value];$('ai-status').textContent='Save preferences and enter a key for this provider.';$('ai-key-indicator').textContent='Save provider preferences to check its key.';$('ai-key').placeholder='Enter API key';paintAI();});
+$('ai-endpoint').addEventListener('input',()=>{$('ai-key').value='';$('ai-key-indicator').textContent='Save endpoint preferences to check its key.';$('ai-key').placeholder='Enter API key';});
+let aiSaving=false;
+async function saveAI(){
+  if(aiSaving)return false;aiSaving=true;
+  const status=$('ai-status'),provider=$('ai-provider').value,model=$('ai-model').value.trim(),base=$('ai-endpoint').value.trim(),key=$('ai-key').value.trim(),remember=$('ai-remember').checked;
+  const controls=[...$('ai-form').querySelectorAll('input,button,select'),$('ai-remember')];const disabled=controls.map(c=>c.disabled);controls.forEach(c=>c.disabled=true);
+  try{if(!(provider==='gemini'?/^gemini-[A-Za-z0-9][A-Za-z0-9._-]{0,100}$/:/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,149}$/).test(model)||model.includes('..'))throw Error('Enter a valid model ID.');
+    if(provider==='custom'){if(!/^https:\/\/[A-Za-z0-9.:-]+(?:\/[A-Za-z0-9._~/-]*)?$/.test(base))throw Error('Enter a trusted HTTPS base URL without credentials or query parameters.');}
+    const oldProvider=loadText('fin-ai-provider')||'gemini',oldEndpoint=loadText('fin-ai-endpoint'),nextEndpoint=provider==='custom'?base:'';diskValues['fin-ai-provider']=provider;diskValues['fin-ai-endpoint']=nextEndpoint;diskValues['fin-ai-model']=JSON.stringify(model);queueSave();await writeQueue;if(writeFailed)throw Error('Could not save AI preferences. Retry local save.');
+    if(oldProvider!==provider||oldEndpoint!==nextEndpoint){if(realToken){await invalidateReal();importFeedback('success','AI destination changed. Regenerate the masked preview before extraction.');}if(batch){batch=null;paintBatch();}}
+    if(key){const r=await guardedCall('set_ai_key',key,remember);if(!r.ok)throw Error(r.error);$('ai-key').value='';}
+    const r=await guardedCall('ai_key_status');if(!r.ok)throw Error(r.error);paintKey(r);status.className='muted';status.textContent=r.configured?'Key configured. Test connection to verify model access.':'Preferences saved. Enter your selected provider API key.';return true;
+  }catch(e){status.className='error';status.textContent=e.message;return false;}finally{controls.forEach((c,i)=>c.disabled=disabled[i]);aiSaving=false;}
+}
+onSubmit($('ai-key').closest('.inline'),saveAI);
+function renderDemo() {
+  $('demo-person').replaceChildren(...['Company: Example Employer', 'Designation: Example Engineer'].map(line =>
+    h('div', {}, masks.reduce((out, v) => out.replace(new RegExp(v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '████'), line))));
+  $('demo-approve').disabled = false; $('income-review').hidden = true; $('review-panel').hidden=true; $('review-error').textContent = ''; 
+}
+// Local preferences; no network requests or real imports are triggered by these controls.
+const storedAutomation = load('fin-import-automation', {});
+const automation = {privacy:storedAutomation?.privacy !== false, income:storedAutomation?.income !== false, comprehensive:storedAutomation?.comprehensive === true};
+function paintAutomation(){
+  $('privacy-switch').setAttribute('aria-checked',String(automation.privacy));
+  $('income-switch').setAttribute('aria-checked',String(automation.income));$('comprehensive-switch').setAttribute('aria-checked',String(automation.comprehensive));
+  $('privacy-warning').hidden=automation.privacy; $('income-warning').hidden=automation.income;
+  $('automation-mode').textContent=automation.privacy&&automation.income?'Manual review':!automation.privacy&&!automation.income?'Automatic extraction':'Partial automation';
+  const steps=[['Sync new slips · skip imported files'],['Mask & validate locally'],...(automation.privacy?[['Review masked PDF',true]]:[]),['AI extraction · validate & restore amounts'],['Confirm source & month',true],...(automation.income||automation.comprehensive?[['Review & select extracted fields',true]]:[]),['Save income · update import history']];
+  $('automation-workflow').replaceChildren(...steps.flatMap(([label,review],i)=>[...(i?[h('div',{class:'workflow-arrow','aria-hidden':'true'},'↓')]:[]),h('div',{class:'workflow-step'+(review?' review':'')},label)]));
+}
+function changeAutomation(key){
+  const apply=()=>{automation[key]=!automation[key];paintAutomation();$('workflow-panel').open=true;invalidateDemo();$('demo').hidden=true;toast(store('fin-import-automation',automation)?'Import preferences queued for save':'Storage unavailable — session only');};
+  if(!automation[key]) return apply();
+  openDialog({title:key==='privacy'?'Skip privacy review?':'Skip income review?',text:key==='privacy'?'Unconfigured sensitive text could be sent to the AI provider. Local masking and privacy validation will still be required.':'Incorrect AI-extracted amounts could be saved. Invalid or suspicious results will still require review.',save:'Disable review',onSave:apply});
+}
+$('comprehensive-switch').onclick=()=>{automation.comprehensive=!automation.comprehensive;paintAutomation();toast(store('fin-import-automation',automation)?'Extraction preference queued for save':'Storage unavailable — session only');};$('privacy-switch').onclick=()=>changeAutomation('privacy'); $('income-switch').onclick=()=>changeAutomation('income'); paintAutomation();
+// Real discovery history and isolated fictional review workflow. No PDF bytes are transmitted.
+const demoHistory = [{name:'October_Payslip.pdf',status:'Imported (sample)'},{name:'November_Payslip.pdf',status:'Awaiting privacy review (sample)'}];
+let realHistory=[], historyDemo=false;
+let demoIndex = 1, demoApproved = false, confirmedDestination = null;
+let importRun=0, importBusy=false, retryImport=null;
+function importFeedback(kind,message,retry=null){
+  const box=$('import-feedback'); box.hidden=false;box.dataset.kind=kind; $('import-message').textContent=message; $('import-spinner').hidden=kind!=='loading'; $('import-retry').hidden=!retry;retryImport=retry;$('import-dismiss').hidden=kind==='loading';
+}
+function busyImport(on){importBusy=on;for(const id of ['clear','sync','sync-demo','earn-sync','upload-income','upload-settings','browse-folder','show-real-history','demo-open','demo-regenerate','demo-approve','privacy-switch','income-switch','comprehensive-switch','process-pending']) $(id).disabled=on; if(!on&&demoApproved) $('demo-approve').disabled=true;}
+function cancelImport(){importRun++;busyImport(false);$('import-feedback').hidden=true;retryImport=null;}
+$('import-retry').onclick=()=>retryImport?.(); $('import-dismiss').onclick=()=>{$('import-feedback').hidden=true;};
+async function demoProgress(stages,done){if(importBusy)return;const run=++importRun;busyImport(true);try{for(const stage of stages){importFeedback('loading',stage+' (demo)');await new Promise(r=>setTimeout(r,400));if(run!==importRun)return;}busyImport(false);done();}catch{if(run!==importRun)return;busyImport(false);importFeedback('error','Demo could not finish. Retry the import.',()=>demoProgress(stages,done));}}
+
+function paintHistory() {
+  const q=$('history-search').value.trim().toLowerCase();
+  const entries=historyDemo?demoHistory:realHistory.slice().reverse();
+  const matches=entries.map((f,i)=>({f,i})).filter(({f})=>(f.name+' '+f.status).toLowerCase().includes(q));
+  const visible=pageSlice('history',matches,q,paintHistory);
+  $('sync-list').scrollTop=0;
+  $('sync-list').replaceChildren(...visible.map(({f,i}) => {
+    const done = f.status.toLowerCase().startsWith('imported');
+    const label=historyDemo?f.status:done?'Imported':f.previous_hash&&f.status==='pending'?'Modified · pending review':f.status==='pending'?'Pending masking':f.status;
+    return h('div',{class:'list-row setting'},h('div',{},h('div',{},f.name),h('span',{class:'badge '+(done?'green':'amber')},label),historyDemo?null:h('div',{class:'muted'},Math.ceil(f.size/1024)+' KB · '+(f.discovered_at||'').slice(0,10))),!done?(historyDemo?h('button',{class:'btn-ghost',onclick:()=>startDemo(i)},'Review demo'):h('button',{class:'btn-ghost',onclick:()=>{if(batch){importFeedback('error','Stop the active queue before selecting another PDF.');return;}prepareReal(f.file_hash);}},'Prepare preview')):null);
+  }));
+  if(!visible.length) $('sync-list').append(h('p',{class:'muted'},q?'No matching imports.':'No import history yet.'));
+}
+$('history-search').oninput=paintHistory;
+function invalidateDemo() { cancelImport(); demoApproved=false; confirmedDestination=null; renderDemo(); }
+function startDemo(i=1) { if(importBusy||batch)return;demoIndex=i;demoApproved=false;confirmedDestination=null;renderDemo();$('demo').hidden=true;demoProgress(['Preparing sample document','Masking sensitive values','Validating privacy'],()=>{importFeedback('success','Sample masking complete. No real PDF processed.');$('demo').hidden=!automation.privacy;if(automation.privacy)$('preview-panel').open=true;if(!automation.privacy)return demoExtract();$('demo').scrollIntoView({block:'nearest',behavior:'smooth'});}); }
+$('demo-open').onclick=()=>startDemo();
+$('demo-close').onclick=()=>{invalidateDemo(); $('demo').hidden=true;};
+$('demo-update').onclick=()=>{invalidateDemo(); $('mask-panel').open=true; $('mask-value').focus(); $('mask-value').scrollIntoView({block:'center'});};
+$('demo-regenerate').onclick=()=>{invalidateDemo();startDemo(demoIndex);};
+const demoFields=[['Basic salary','V002',40000],['House Rent Allowance','V004',20000],['PF','V005',1800],['Net Pay','V006',58200]];
+function demoExtract(){demoProgress(['Extracting sample income','Validating response and restoring sample amounts'],showDemoExtraction);}
+function showDemoExtraction(){
+  importFeedback('success','Sample extraction complete. No AI request made.');
+  demoApproved=true; confirmedDestination=null; $('demo-approve').disabled=true;
+  const detected=masks.some(v=>v.trim() && 'example employer'.includes(v.trim().toLowerCase()))?'':'Example Employer';
+  const names=Object.keys(earnings), match=names.find(n=>n.toLowerCase()===detected.toLowerCase());
+  fill($('review-source'),[['','Select income source'],...names.map(n=>[n,n]),['__new_source__','Create new income source…']],match||'');
+  $('review-new-source').value=detected&&!match?detected:'';
+  $('review-period').value=shiftMonth(thisMonth(),-1);
+  $('review-detected').textContent=detected?'AI suggestion: '+detected:'Company name masked or unavailable. Choose the source manually.';
+  $('review-rows').replaceChildren(...demoFields.map(([name,id,value])=>h('tr',{},h('td',{},name),h('td',{},id),h('td',{},h('input',{type:'number',step:'any',value,'aria-label':name+' amount'})))));
+  $('review-panel').hidden=false; $('review-panel').open=true; $('income-review').hidden=false;
+  $('review-back').hidden=!automation.privacy; $('review-error').textContent='';
+  refreshDestination(true); $('income-review').scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function refreshDestination(reset=false){
+  const source=$('review-source').value, period=$('review-period').value;
+  $('review-new-wrap').hidden=source!=='__new_source__';
+  const conflict=source!== '__new_source__' && Object.hasOwn(earnings,source) && earnings[source].rows.some(r=>r.period===period);
+  $('review-conflict').hidden=!conflict;
+  if(reset){$('review-conflict-ack').checked=false;confirmedDestination=null;$('review-error').textContent='';}
+  $('review-amounts').hidden=!automation.income&&!conflict;
+  $('review-confirm').textContent=automation.income||conflict?'Confirm & save (demo)':'Confirm destination & save (demo)';
+  $('review-confirm').disabled=!source||!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)||(source==='__new_source__'&&!$('review-new-source').value.trim())||(conflict&&!$('review-conflict-ack').checked);
+  $('review-destination-status').textContent='Confirmation required';
+}
+$('review-source').onchange=()=>refreshDestination(true);
+$('review-period').onchange=()=>refreshDestination(true);
+$('review-new-source').oninput=()=>refreshDestination(true);
+$('review-conflict-ack').onchange=()=>refreshDestination();
+$('demo-approve').onclick=demoExtract;
+$('review-back').onclick=()=>{invalidateDemo(); $('preview-panel').open=true; $('demo').scrollIntoView({block:'nearest'});};
+$('review-cancel').onclick=()=>{invalidateDemo(); $('demo').hidden=true; toast('Demo cancelled');};
+$('review-confirm').onclick=()=>{
+  if(!demoApproved||$('review-confirm').disabled)return;
+  try{
+    const choice=$('review-source').value, period=$('review-period').value;
+    const source=choice==='__new_source__'?validName($('review-new-source').value,Object.keys(earnings)):choice;
+    if(!source||!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)||(choice!=='__new_source__'&&!Object.hasOwn(earnings,source)))throw Error('Select a valid source and month.');
+    if(!$('review-conflict').hidden&&!$('review-conflict-ack').checked)throw Error('Review the existing month before confirming.');
+    if([...$('review-rows').querySelectorAll('input')].some(v=>!v.value.trim()||!Number.isFinite(Number(v.value))))throw Error('Enter valid amounts.');
+    confirmedDestination={source,period}; finishDemo();
+  }catch(err){$('review-error').textContent=err.message;}
+};
+function finishDemo(){
+  if(!confirmedDestination)return;
+  demoHistory[demoIndex].status='Imported (sample)'; historyDemo=true; paintHistory(); invalidateDemo(); $('demo').hidden=true;
+  importFeedback('success','Demo complete. No AI request or real income saved.'); toast('Demo complete · no AI request or real income saved');
+}
+let realToken=null, realHash=null, realGeneration=0;
+function invalidateReal(){realGeneration++;realToken=null;const panel=$('real-preview');if(panel){panel.hidden=true;panel.replaceChildren();}return Promise.resolve(window.pywebview.api.discard_masked_preview?.()).catch(()=>{});}
+async function prepareReal(hash){
+  if(importBusy)return;
+  const discarded=invalidateReal();realHash=hash;const generation=realGeneration;busyImport(true);
+  importFeedback('loading','Masking PDF locally and checking privacy…');
+  try{await discarded;await writeQueue;if(writeFailed)throw Error('Save masking settings before preparing a preview.');
+    const r=await guardedCall('prepare_masked_preview',hash);
+    if(generation!==realGeneration)return;
+    if(!r.ok)throw Error(r.error);
+    realToken=r.token;const panel=$('real-preview');panel.hidden=false;
+    const destination=()=>{const provider=loadText('fin-ai-provider')||'gemini';return ({gemini:'Google Gemini',openai:'OpenAI',anthropic:'Anthropic Claude',custom:loadText('fin-ai-endpoint')})[provider]||provider;};
+    const status=h('p',{class:'muted'},'Review every page. No information sent to AI. Selected destination: '+destination());
+    const extractButton=h('button',{class:'btn',hidden:true,onclick:async()=>{if(importBusy)return;busyImport(true);extractButton.disabled=true;const current=realToken;importFeedback('loading','Extracting approved masked pages with your selected provider…');try{await writeQueue;if(writeFailed)throw Error('Save settings before extraction.');const x=await guardedCall('extract_income',current);if(current!==realToken)return;if(!x.ok)throw Error(x.error);renderRealReview(panel,x.extraction,current,x.review_required!==false);}catch(e){importFeedback('error',e instanceof TypeError?'Unable to display extracted income. Retry after checking the application.':e.message,()=>extractButton.click());}finally{busyImport(false);extractButton.disabled=false;}}},'Extract with AI');
+    const approve=h('button',{class:'btn',onclick:async()=>{approve.disabled=true;try{await writeQueue;if(writeFailed)throw Error('Save failed.');const a=await guardedCall('approve_masked_preview',realToken);if(!a.ok)throw Error(a.error);status.textContent='Privacy review approved locally. Destination: '+destination()+'.';extractButton.hidden=false;}catch(e){status.textContent=e.message;status.className='error';approve.disabled=true;importFeedback('error',e.message||'Approval failed. Regenerate preview.',()=>prepareReal(hash));}}},'Approve masked preview');
+    panel.replaceChildren(h('h3',{},r.name),h('p',{class:'muted'},`${r.placeholder_count} placeholders · ${r.redaction_count} redactions · ${r.pages.length} pages`),...r.warnings.map(w=>h('p',{class:'muted'},w)),h('div',{style:'max-height:65vh;overflow:auto;display:grid;gap:12px;margin:12px 0'},...r.pages.map((p,i)=>h('img',{src:'data:image/png;base64,'+p,alt:'Masked page '+(i+1),style:'width:100%;height:auto;display:block'}))),status,h('div',{class:'controls'},h('button',{class:'btn-ghost',onclick:()=>{$('mask-panel').open=true;$('mask-panel').scrollIntoView({block:'start'});}},'Update masking'),h('button',{class:'btn-ghost',onclick:()=>prepareReal(hash)},'Regenerate preview'),approve,extractButton,h('button',{class:'btn-ghost',onclick:()=>{if(importBusy)return;if(batch){batch=null;paintBatch();}invalidateReal();}},'Close')));
+    importFeedback('success','Privacy checks passed. Review the actual masked pages below.');panel.scrollIntoView({block:'nearest'});
+    if(batch&&batch.hashes[batch.index]===hash&&!batch.privacy&&!automation.privacy){
+      try{await writeQueue;if(writeFailed)throw Error('Save settings before extraction.');const a=await guardedCall('approve_automatic_preview',realToken,batch.provider,batch.base);if(!a.ok)throw Error(a.error);if(generation!==realGeneration)return;approve.disabled=true;extractButton.hidden=false;status.textContent='Automatic privacy approval enabled for this queue. Destination: '+destination()+'.';setTimeout(()=>{if(generation===realGeneration&&batch&&batch.hashes[batch.index]===hash)extractButton.click();},0);}catch(e){importFeedback('error',e.message||'Automatic approval blocked. Review manually.',()=>prepareReal(hash));}
+    }
+  }catch(e){importFeedback('error',e.message||'Masking failed.',()=>prepareReal(hash));}finally{busyImport(false);}
+}
+function renderRealReview(panel,data,token,required=true){
+  panel.querySelector('.real-extraction')?.remove();
+  const source=h('input',{placeholder:'Company / income source',value:data.company||'',list:'real-source-options'});
+  const choices=h('datalist',{id:'real-source-options'},...Object.keys(earnings).map(v=>h('option',{value:v})));
+  const period=h('input',{type:'month',id:'real-pay-month'});const months=['january','february','march','april','may','june','july','august','september','october','november','december'];
+  const m=months.indexOf(String(data.month).toLowerCase())+1||Number(data.month);if(m>=1&&m<=12&&/^\d{4}$/.test(data.year))period.value=data.year+'-'+String(m).padStart(2,'0');
+  const rows=h('div',{class:'group'});const entries=[];const confirmed=h('input',{type:'checkbox'});const err=h('p',{class:'error',role:'alert'});const conflict=h('div',{class:'group'});let expected=null,committed=false;
+  function reset(){confirmed.checked=false;expected=null;conflict.replaceChildren();err.textContent='';}
+  source.oninput=reset;period.oninput=period.onchange=reset;
+  const search=h('input',{placeholder:'Search extracted fields',type:'search','aria-label':'Search extracted fields'}),filter=h('select',{id:'real-field-filter','aria-label':'Filter fields'},...['all','selected','unselected','earning','deduction','gross','net','other'].map(k=>h('option',{value:k},k==='other'?'Supplementary':k[0].toUpperCase()+k.slice(1))));
+  const count=h('p',{class:'muted','aria-live':'polite'});const list=h('div',{class:'review-selection-list'});const noResults=h('p',{class:'muted',hidden:true},'No fields match this filter.');list.append(h('div',{class:'review-selection-row review-selection-header'},h('span',{},'Keep'),h('span',{},'Field'),h('span',{},'Type'),h('span',{},'Amount (₹)'),h('span',{},'')),noResults);
+  function visible(e){return e.n.value.toLowerCase().includes(search.value.toLowerCase())&&(filter.value==='all'||filter.value==='selected'&&e.pick.checked||filter.value==='unselected'&&!e.pick.checked||filter.value===e.t.value);}
+  function paint(){for(const e of entries){e.pick.disabled=e.t.value==='net';if(e.pick.disabled)e.pick.checked=true;e.line.hidden=!visible(e);}const shown=entries.filter(visible).length;noResults.hidden=shown!==0;count.textContent=entries.filter(e=>e.pick.checked).length+' of '+entries.length+' fields selected · '+shown+' shown · Net pay required';}
+  function bulk(on,all=false){for(const e of entries)if((all||visible(e))&&e.t.value!=='net')e.pick.checked=on;reset();paint();}
+  search.oninput=filter.onchange=paint;
+  rows.append(h('div',{class:'review-selection-filters'},search,filter),h('div',{class:'controls'},h('button',{class:'btn-ghost',onclick:()=>bulk(true,true)},'Select all'),h('button',{class:'btn-ghost',onclick:()=>bulk(true)},'Select filtered'),h('button',{class:'btn-ghost',onclick:()=>bulk(false)},'Clear filtered'),h('button',{class:'btn-ghost',onclick:()=>{for(const e of entries)e.pick.checked=e.t.value!=='other';reset();paint();}},'Essentials only'),h('button',{class:'btn-ghost',onclick:()=>bulk(false,true)},'Net pay only')),count,list);enhance(filter);
+  function add(f={name:'',type:'other',amount:''}){const n=h('input',{value:f.name,placeholder:'Field name','aria-label':'Field name'}),v=h('input',{type:'number',step:'any',value:String(f.amount),placeholder:'Amount','aria-label':'Amount'}),t=h('select',{'aria-label':'Field type'},...['earning','deduction','gross','net','other'].map(k=>h('option',{value:k},k==='other'?'Supplementary':k)));t.value=f.type;
+    const pick=h('input',{type:'checkbox',checked:f.type!=='other'||f.name==='','aria-label':'Include '+(f.name||'new field')});t.id='real-field-type-'+newId();const item={n,v,t,pick};const line=h('div',{class:'review-selection-row'},pick,n,t,v,h('button',{class:'btn-ghost',onclick:()=>{entries.splice(entries.indexOf(item),1);line.remove();reset();paint();}},'Remove'));item.line=line;entries.push(item);list.insertBefore(line,noResults);n.oninput=v.oninput=t.onchange=pick.onchange=()=>{reset();paint();};enhance(t);paint();}
+  data.fields.forEach(add);
+  const save=h('button',{class:'btn',onclick:async()=>{
+    if(committed||importBusy||checkingRecurring)return;if(!confirmed.checked){err.textContent='Confirm company and month before saving.';return;}
+    if(!source.value.trim()||!period.value||entries.filter(e=>e.pick.checked).some(e=>!e.n.value.trim()||e.v.value===''||!Number.isFinite(Number(e.v.value)))){err.textContent='Enter a company, month and valid fields and amounts.';return;}
+    const selected=entries.filter(e=>e.pick.checked);if(selected.filter(e=>e.t.value==='net').length!==1){err.textContent='Select exactly one net pay field.';return;}if(new Set(selected.map(e=>e.n.value.trim().toLowerCase())).size!==selected.length){err.textContent='Selected field names must be unique.';return;}const request={source:source.value.trim(),period:period.value,fields:selected.map(e=>({name:e.n.value.trim(),type:e.t.value,amount:Number(e.v.value)})),confirmed:true,expected_record_id:expected};
+    const app=document.querySelector('.app');app.inert=true;busyImport(true);let uncertain=false;try{await writeQueue;if(writeFailed)throw Error('Resolve the pending save failure first.');uncertain=true;const r=await guardedCall('commit_income_import',token,request);if(!r.ok){uncertain=!r.validation;throw Error(r.error);}uncertain=false;importRecovery=false;clearError('import-save');
+      if(r.conflict){rows.hidden=false;addButton.hidden=false;reviewNote.textContent='Conflict: review the extracted fields before choosing whether to replace.';conflict.replaceChildren(h('p',{},'An income record already exists for '+r.source+' · '+r.period+' (net '+money(r.net)+'). Replacing it replaces all its amounts, including omitted fields.'),h('button',{class:'btn-ghost',onclick:()=>{expected=r.revision;conflict.replaceChildren(h('p',{},'Replacement selected. Click Save confirmed income to continue.'));}},'Replace existing record'),h('button',{class:'btn-ghost',onclick:reset},'Keep existing / cancel'));return;}
+      committed=true;save.disabled=true;const savedHash=realHash;invalidateReal();applyFinancialState(r.values,r.source||request.source,r.period||request.period);realHistory=r.history;historyDemo=false;paintHistory();importFeedback('success','Income saved locally and payslip marked imported.');if(batch&&batch.hashes[batch.index]===savedHash){batch.saved++;setTimeout(()=>advanceBatch(false),0);}
+    }catch(e){if(committed){importRecovery=true;batch=null;paintBatch();reportError('UI_UNEXPECTED');showError('import-save','Income saved — display refresh failed','Your income is already saved. Reload the saved records; do not submit again.','UI_UNEXPECTED',async()=>{try{const r=await guardedCall('load_state');if(!r.ok)throw Error();applyFinancialState(r.values);await refreshHistory(true);importRecovery=false;app.inert=false;importFeedback('success','Saved income and history refreshed.');}catch{showError('import-save','Income saved — refresh unavailable','Close and reopen fin.track to reload your saved records.','UI_UNEXPECTED',null,true);}},true);return;}err.textContent=uncertain?'Unable to confirm the local save.':'Unable to save income. Check the details and retry.';if(uncertain){importRecovery=true;showError('import-save','Import outcome uncertain','Retry to recover the transaction. Other edits are temporarily blocked to prevent data loss. If retry fails, close and reopen fin.track.','IMPORT_SAVE',()=>save.click(),true);}else{importRecovery=false;clearError('import-save');importFeedback('error',e instanceof TypeError?'Unable to refresh the application. Check your saved records.':e.message,()=>save.click());}}finally{busyImport(false);app.inert=importRecovery;}
+  }},'Save confirmed income');
+  const compact=!automation.income&&!required&&!automation.comprehensive;rows.hidden=compact;const addButton=h('button',{class:'btn-ghost',hidden:compact,onclick:()=>{add();reset();}},'Add field');const reviewNote=h('p',{class:'muted'},compact?'Totals reconcile. Confirm the destination; you can still inspect and edit every amount.':!automation.income&&required?'Full review required: totals are incomplete or do not reconcile. Verify every amount.':'Review extracted amounts and select the fields to track. Unselected fields are not saved.');const reveal=h('button',{class:'btn-ghost',hidden:!compact,onclick:()=>{rows.hidden=false;addButton.hidden=false;reveal.hidden=true;reset();}},'Review all fields');const result=h('div',{class:'group real-extraction'},h('h3',{},'Extracted income · not saved'),h('p',{class:'muted'},'Detected company: '+(data.company||'Unknown')+' · Period: '+(data.month||'Unknown')+' '+data.year),reviewNote,h('p',{class:'muted'},'Net pay: '+money(data.fields.find(f=>f.type==='net')?.amount||0)),reveal,h('div',{class:'field'},h('label',{},'Company / income source'),source,choices),h('div',{class:'field'},h('label',{htmlFor:'real-pay-month'},'Pay month'),period),rows,addButton,h('label',{class:'real-confirm'},confirmed,h('span',{},'I confirm the company, month and reviewed amounts.')),err,conflict,save);panel.append(result);enhance(period,result.querySelector('label[for=real-pay-month]')||null);importFeedback('success','Extraction complete. Nothing saved.');result.scrollIntoView({block:'nearest'});
+}
+let batch=null;
+function paintBatch(){const box=$('upload-queue');box.hidden=!batch;box.replaceChildren();if(!batch)return;box.append(h('strong',{},`Import queue · ${Math.min(batch.index+1,batch.hashes.length)} of ${batch.hashes.length}`),h('p',{class:'muted'},`${batch.saved} saved · ${batch.skipped} skipped for this run. Skipped or failed files remain pending.`),h('div',{class:'controls'},h('button',{class:'btn-ghost',onclick:()=>{if(!importBusy)advanceBatch(true);}},'Skip current PDF'),h('button',{class:'btn-ghost',onclick:()=>{if(!importBusy){batch=null;invalidateReal();paintBatch();importFeedback('success','Queue stopped. Remaining files are still pending.');}}},'Stop queue')));}
+function advanceBatch(skip){if(!batch||importBusy)return;if(skip)batch.skipped++;batch.index++;if(batch.index>=batch.hashes.length){const b=batch;batch=null;invalidateReal();paintBatch();importFeedback('success',`Queue finished · ${b.saved} imported · ${b.skipped} skipped. Remaining pending files can be retried.`);return;}paintBatch();prepareReal(batch.hashes[batch.index]);}
+$('process-pending').onclick=async()=>{if(importBusy||importRecovery||batch)return;busyImport(true);try{await writeQueue;if(writeFailed){importFeedback('error','Save settings before processing PDFs.');return;}const r=await guardedCall('get_import_history');if(!r.ok){importFeedback('error',r.error,()=>$('process-pending').click());return;}realHistory=r.history;historyDemo=false;paintHistory();const hashes=realHistory.filter(f=>f.status!=='imported').map(f=>f.file_hash);if(!hashes.length){importFeedback('success','No pending PDFs to process.');return;}const provider=loadText('fin-ai-provider')||'gemini',base=loadText('fin-ai-endpoint')||'';const privacy=automation.privacy;openDialog({title:'Process '+hashes.length+' pending PDF(s)?',text:privacy?'Each PDF requires privacy approval and company/month confirmation.':'Validated masked pages may be transmitted to '+(provider==='custom'?base:provider)+' without viewing each page. Unconfigured private text could remain. Company and month confirmation is still required.',save:'Start queue',onSave:()=>{batch={hashes,index:0,saved:0,skipped:0,privacy,provider,base};paintBatch();prepareReal(hashes[0]);}});}catch(e){importFeedback('error',e.message||'Cannot start queue.',()=>$('process-pending').click());}finally{busyImport(false);}};
+async function refreshHistory(strict=false){
+  try{const r=await guardedCall('get_import_history');if(!r.ok)throw Error(r.error);realHistory=r.history;historyDemo=false;paintHistory();return true;}catch(e){if(strict===true)throw e;importFeedback('error',e.message||'Unable to read local history.',refreshHistory);return false;}
+}
+async function scanReal(method){
+  if(importBusy||batch){if(batch)importFeedback('error','Stop the active queue before scanning again.');return;}
+  busyImport(true); historyDemo=false;paintHistory();
+  importFeedback('loading',method==='sync_payslips'?'Scanning saved folder and checking file hashes…':'Select PDF files to register locally…');
+  try{
+    await writeQueue;
+    if(writeFailed)throw Error('Save your settings successfully before syncing.');
+    const result=await guardedCall(method);
+    if(!result.ok)throw Error(result.error);
+    if(result.cancelled){$('import-feedback').hidden=true;return;}
+    realHistory=result.history;historyDemo=false;pages.history.page=1;paintHistory();
+    const c=result.counts;
+    $('sync-status').textContent=`${c.new} new · ${c.modified} modified · ${c.pending} already pending · ${c.skipped} imported skipped · ${c.duplicate} duplicate copies · ${result.errors.length} unreadable`;
+    if(result.errors.length)importFeedback('error','Some PDFs could not be registered: '+result.errors.map(e=>e.name+': '+e.error).join(' · '),()=>scanReal(method));
+    else importFeedback('success','Discovery complete. New documents are pending masking. No income saved or AI request made.');
+  }catch(e){importFeedback('error',e.message||'Scan failed. Retry.',()=>scanReal(method));}
+  finally{busyImport(false);}
+}
+$('sync').onclick=()=>scanReal('sync_payslips');
+$('earn-sync').onclick=()=>{document.querySelector('[data-sheet="settings"]').click(); $('payslip').open=true; $('sync').click(); $('sync').scrollIntoView({block:'center'});};
+$('sync-demo').onclick=()=>{if(batch)return;return demoProgress(['Scanning sample folder','Checking sample import history'],()=>{historyDemo=true;paintHistory();const n=demoHistory.filter(f=>f.status.startsWith('Imported')).length; $('sync-status').textContent=`Demo: ${n} already imported · ${demoHistory.length-n} awaiting review. No actual files scanned.`;importFeedback('success','Sample scan complete. Use Sync payslips or Show local history to return to actual records.');});};
+$('browse-folder').onclick=async()=>{if(importBusy)return;try{const r=await guardedCall('choose_payslip_folder');if(!r.ok)throw Error(r.error);if(r.folder){$('folder-path').value=r.folder;$('folder-form').querySelector('[data-submit]').click();}}catch(e){importFeedback('error',e.message||'Folder selection failed',()=>$('browse-folder').click());}};
+$('sync-status').textContent='Scan your saved folder to discover income PDFs.';
+$('show-real-history').onclick=()=>{if(!importBusy){$('sync-status').textContent='Local discovery history';refreshHistory();}};
+paintHistory();refreshHistory();
+
+// Multi-provider AI. Never persist keys in frontend storage.
+$('ai-status').textContent='Gemini, OpenAI, Claude and compatible HTTPS endpoints are available. Connection test sends only credentials/model request, not documents.';
+$('ai-test').onclick=async()=>{const btn=$('ai-test'),status=$('ai-status');btn.disabled=true;try{if(!await saveAI())return;status.textContent='Checking selected model access…';const r=await guardedCall('test_ai_connection');if(!r.ok)throw Error(r.error);status.className='muted';status.textContent='AI model access verified. Extraction accuracy is not tested by this check.';}catch(e){status.className='error';status.textContent=e.message;}finally{btn.disabled=false;}};
+$('ai-clear').onclick=async()=>{try{const r=await guardedCall('clear_ai_key');if(!r.ok)throw Error(r.error);$('ai-key').value='';$('ai-status').className='muted';$('ai-status').textContent='API key removed.';paintKey({configured:false});}catch(e){$('ai-status').className='error';$('ai-status').textContent=e.message;}};
+// Recurring expense rules and local scheduler.
+let recurring = load('fin-recurring-v1', []);
+if(!Array.isArray(recurring)) recurring=[];
+function saveRecurring(){scheduleRecurringCheck();const ok=store('fin-recurring-v1',recurring);renderRecurring();toast(ok?'Recurring rules queued for save':'Storage unavailable — session only');}
+function renderRecurring(){
+  $('rec-total').textContent=money(recurring.filter(r=>r.enabled).reduce((sum,r)=>sum+r.amount,0));
+  $('rec-list').replaceChildren(...(recurring.length?recurring.map(r=>{
+    const toggle=h('button',{class:'automation-switch',role:'switch','aria-label':'Enable '+r.name,'aria-checked':String(r.enabled),onclick:()=>{r.enabled=!r.enabled;saveRecurring();}});
+    return withActions(h('div',{class:'list-row rec-rule',tabIndex:0},h('div',{class:'rec-desc'},h('div',{class:'rec-name'},r.name),h('div',{class:'muted'},`${r.category} · ${r.via} · Day ${r.day} monthly`),h('div',{class:'muted'},`From ${r.start}${r.end?' to '+r.end:''}`)),h('span',{class:'rec-value'},money(r.amount)),toggle),rowActions(()=>recurringDialog(r),()=>confirmRemove('Remove recurring expense?',()=>{recurring=recurring.filter(x=>x!==r);saveRecurring();},'Existing expense records are not removed.')));
+  }):[h('p',{class:'muted'},'No recurring expenses configured yet. Add rent, subscriptions or other monthly payments.')]));
+}
+function recurringDialog(r){
+  openDialog({title:r?'Edit recurring expense':'Add recurring expense',text:'Expected monthly payment, not a verified bank transaction.',fields:[
+    {key:'name',label:'Expense name',value:r?.name||''},{key:'amount',label:'Monthly amount (₹)',type:'number',min:0.01,value:r?.amount||''},
+    {key:'category',label:'Category',options:[...new Set([...categories,...(r?[r.category]:[])])],value:r?.category||categories[0]},
+    {key:'via',label:'Paid via',options:VIA,value:r?.via||'UPI'},
+    {key:'day',label:'Day of every month',options:Array.from({length:31},(_,i)=>String(i+1)),value:String(r?.day||1)},
+    {key:'start',label:'Start date',type:'date',value:r?.start||today()},
+    {key:'end',label:'End date (optional, YYYY-MM-DD)',value:r?.end||'',placeholder:'YYYY-MM-DD',required:false}
+  ],onSave:x=>{
+    const amount=Number(x.amount), day=Number(x.day); const isDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
+    if(!x.name.trim()||!Number.isFinite(amount)||amount<=0||!isDate(x.start)||(x.end&&(!isDate(x.end)||x.end<x.start)))throw Error('Enter a name, positive amount and valid dates.');
+    const data={name:x.name.trim(),amount,category:x.category,via:x.via,day,start:x.start,end:x.end,enabled:r?.enabled??true};
+    if(r)Object.assign(r,data);else recurring.push({...data,id:newId()});saveRecurring();
+  }});
+}
+$('rec-add').onclick=()=>recurringDialog();renderRecurring();
+function scheduleRecurringCheck(){clearTimeout(recurringTimer);recurringTimer=setTimeout(checkRecurring,1200);}
+async function checkRecurring(){
+  if(checkingRecurring||importBusy||importRecovery)return;
+  if(writeFailed)return;
+  if(pendingWrites || document.querySelector('dialog[open]')){scheduleRecurringCheck();return;}
+  checkingRecurring=true;
+  const app=document.querySelector('.app');app.inert=true;
+  $('rec-check').disabled=true;$('rec-status').textContent='Checking due payments…';
+  try{
+    const result=await guardedCall('run_recurring');
+    if(!result.ok)throw Error(result.error||'Recurring check failed');
+    Object.assign(diskValues,result.values);
+    const storedExpenses=JSON.parse(result.values['fin-records-v1']).expenses;
+    if(JSON.stringify(expenses)!==JSON.stringify(storedExpenses)){
+      expenses=storedExpenses;
+      refreshMonths();renderExpenses();renderSummary();renderBudgets();
+      if(result.added)toast(`${result.added} recurring expense(s) recorded`);
+    }
+    clearError('recurring');$('rec-status').textContent=result.added?`${result.added} due payment(s) recorded.`:'No new due payments.';
+  }catch(err){$('rec-status').textContent='Check failed. Use Check due payments to retry.';showError('recurring','Recurring payment check failed',err.message||'Check local storage and retry.','RECURRING',checkRecurring);}
+  finally{checkingRecurring=false;app.inert=false;$('rec-check').disabled=false;}
+}
+$('rec-check').onclick=checkRecurring;
+$('rec-status').textContent=initial.added?`${initial.added} due payment(s) recorded on startup.`:'No new due payments on startup.';
+setInterval(checkRecurring,60000);
+
+// ── Navigation, theme, start ──
+document.querySelectorAll('[data-sheet]').forEach(b => b.onclick = () => {
+  hideActions(); closePop();
+  document.querySelectorAll('.sheet').forEach(s => s.classList.toggle('active', s.id === 'sheet-' + b.dataset.sheet));
+  document.querySelectorAll('[data-sheet]').forEach(x => x.classList.toggle('active', x.dataset.sheet === b.dataset.sheet));
+  hideTip();
+  if (b.dataset.sheet === 'summary') renderSummary();
+  countUp($('sheet-' + b.dataset.sheet));
+  scrollTo(0, 0);
+});
+const theme = loadText('fin-theme');
+if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+document.querySelectorAll('[data-theme-toggle]').forEach(b => b.onclick = () => {
+  const cur = document.documentElement.dataset.theme;
+  const next = cur === 'dark' || (!cur && matchMedia('(prefers-color-scheme: dark)').matches) ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next; storeRaw('fin-theme', next);
+});
+fill($('x-via'), VIA, 'UPI');
+$('x-date').value = today();
+for (const id of ['earn-from','earn-to']) $(id).onchange = renderEarnings;
+for (const id of ['exp-from','exp-to']) $(id).onchange = renderExpenses;
+for (const id of ['sum-view','sum-period','sum-start','sum-end']) $(id).onchange = () => { renderSummary(); countUp($('sheet-summary')); };
+$('exp-search').oninput = renderExpenses;
+$('budget-month').onchange = () => { renderBudgets(); countUp($('sheet-budgets')); };
+$('add-income').onclick = () => incomeDialog();
+$('add-budget').onclick = () => budgetDialog();
+for(const key of ['earn','exp','history']){
+  const select=$('page-size-'+key); select.value=String(pageSizes[key]);
+  select.onchange=()=>{pageSizes[key]=Number(select.value);pages[key].page=1;const ok=store('fin-page-sizes-v1',pageSizes);({earn:renderEarnings,exp:renderExpenses,history:paintHistory})[key]();toast(ok?'Display preference queued for save':'Storage unavailable — session only');};
+}
+refreshMonths(true);
+render();
+renderMasks();
+refreshKey();
+let updateBusy=false,updateCandidate=null,updateRepoSaved='';
+async function updateOperation(action){if(updateBusy)return;updateBusy=true;const controls=['update-save','update-check','update-download','update-open','update-repo','update-auto'].map($);controls.forEach(el=>el.disabled=true);try{await action();}catch(e){$('update-status').className='error';$('update-status').textContent=e instanceof TypeError?'Unable to complete update operation. Retry.':e.message;}finally{updateBusy=false;controls.forEach(el=>el.disabled=false);}}
+async function checkUpdate(){await updateOperation(async()=>{if($('update-repo').value.trim()!==updateRepoSaved)throw Error('Save repository preferences first.');$('update-status').className='muted';$('update-status').textContent='Checking for updates…';$('update-download').hidden=true;updateCandidate=null;$('update-notes').textContent='';const r=await guardedCall('check_updates');if(!r.ok)throw Error(r.error);$('update-status').textContent=r.release?'Version '+r.release.version+' is available.':'No newer compatible release found.';if(r.release){updateCandidate=r.release;$('update-download').hidden=false;$('update-notes').textContent=r.release.notes;toast('fin.track '+r.release.version+' is available in Settings → About & updates.');}});}
+$('update-save').onclick=()=>updateOperation(async()=>{const r=await guardedCall('save_update_settings',$('update-repo').value.trim(),$('update-auto').checked);if(!r.ok)throw Error(r.error);updateRepoSaved=r.repo;updateCandidate=null;$('update-download').hidden=true;$('update-notes').textContent='';$('update-status').className='muted';$('update-status').textContent='Update preferences saved.';});
+$('update-check').onclick=checkUpdate;
+$('update-download').onclick=()=>updateOperation(async()=>{await writeQueue;if(writeFailed||importBusy||importRecovery)throw Error('Finish saving or importing before downloading an update.');$('update-status').className='muted';$('update-status').textContent='Downloading and verifying installer…';if(!updateCandidate||$('update-repo').value.trim()!==updateRepoSaved)throw Error('Save repository preferences and check for updates first.');const r=await guardedCall('download_update',updateRepoSaved,updateCandidate.tag);if(!r.ok)throw Error(r.error);$('update-status').textContent='Verified checksum; local backup created. Close fin.track before running the installer. Check publisher signature before installing.';$('update-open').hidden=false;});
+$('update-open').onclick=()=>updateOperation(async()=>{const r=await guardedCall('open_updates_folder');if(!r.ok)throw Error(r.error);});
+async function initUpdates(){if(!window.pywebview.api.update_settings)return;try{const r=await guardedCall('update_settings');if(!r.ok)throw Error(r.error);$('app-version').textContent=r.version;$('update-repo').value=r.repo;updateRepoSaved=r.repo;$('update-auto').checked=r.automatic;if(r.repo&&r.automatic)checkUpdate();}catch{$('update-status').textContent='Update preferences unavailable. Save them again.';}}
+initUpdates();
+// Native selection registers local file references, not uploads.
+for(const id of ['upload-income','upload-settings']) $(id).onclick=()=>{if(importBusy)return;document.querySelector('[data-sheet="settings"]').click();$('payslip').open=true;scanReal('select_income_pdfs');};
+document.querySelectorAll('.main select, .main input[type=date], .main input[type=month]').forEach(el => enhance(el));
+
+}
+window.addEventListener('pywebviewready', startApp);
+</script>
+</body>
+</html>

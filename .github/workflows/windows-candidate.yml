@@ -1,0 +1,30 @@
+name: Windows candidate build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --version=6.4.3 -y --no-progress
+      - name: Build private candidate
+        shell: powershell
+        run: .\build-windows.ps1
+      - name: Upload candidate artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: fintrack-windows-candidate
+          path: release/
+          if-no-files-found: error
+          retention-days: 7

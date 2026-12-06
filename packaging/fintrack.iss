@@ -1,9 +1,9 @@
-#define AppVersion "1.0.0-rc.8"
+#define AppVersion "1.0.0-rc.9"
 [Setup]
 AppId={{E5065708-18CC-4DF2-9339-0CA75A3BE9B2}
 AppName=fin.track
 AppVersion={#AppVersion}
-VersionInfoVersion=1.0.0.8
+VersionInfoVersion=1.0.0.9
 DefaultDirName={localappdata}\Programs\FinTrack
 DefaultGroupName=fin.track
 PrivilegesRequired=lowest

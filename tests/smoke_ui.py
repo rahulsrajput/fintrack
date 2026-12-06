@@ -141,8 +141,7 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as p:
     assert bridge.run_recurring()['added']==0 and validate(storage.read())['fin-records-v1']['expenses']==[]
     folder=Path(directory)/'test-slips'; folder.mkdir(); __import__('test_masking').sample(folder/'Synthetic.pdf')
     payslips()
-    page.locator('#payslip').evaluate('el=>el.open=true')
-    page.locator('#folder-path').fill(str(folder));page.locator('#folder-form [data-submit]').click();saved()
+    page.locator('.payslip-folder summary').click();page.locator('#folder-path').fill(str(folder));page.locator('#folder-form [data-submit]').click();saved();page.locator('.payslip-folder summary').click()
     page.locator('#sync').click();page.wait_for_function("document.querySelector('#sync-status').textContent.includes('1 new')")
     assert 'Synthetic.pdf' in page.locator('#sync-list').inner_text()
     page.locator('#sync').click();page.wait_for_function("document.querySelector('#sync-status').textContent.includes('1 already pending')")
@@ -202,7 +201,7 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as p:
         page.locator(switch).click();page.locator('#dialog [data-submit]').click();saved()
     payslips()
     page.locator('#sync').click();page.wait_for_function("document.querySelector('#sync-status').textContent.includes('2 new')")
-    page.locator('#process-pending').click();page.locator('#dialog [data-submit]').click()
+    page.locator('#process-pending').click()
     page.locator('.real-extraction').wait_for(state='visible')
     assert 'Full review required' in page.locator('.real-extraction').inner_text()
     assert all(r['status']=='pending' for r in storage.import_history()[1:])
@@ -214,7 +213,7 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as p:
     assert sum(r['status']=='imported' for r in storage.import_history())==2
     assert next(r for r in storage.import_history() if r['name']=='Second.pdf')['status']=='pending'
     page.get_by_role('button',name='Close queue',exact=True).click()
-    page.locator('#process-pending').click();page.locator('#dialog [data-submit]').click()
+    page.locator('#process-pending').click()
     page.locator('.real-extraction').wait_for(state='visible')
     page.get_by_role('button',name='Stop queue').click()
     page.locator('#upload-queue').wait_for(state='hidden')
@@ -254,6 +253,15 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as p:
     page.get_by_role('button',name='Prepare preview',exact=True).click();page.locator('#real-preview img').wait_for(state='visible')
     page.get_by_role('button',name='Approve masked preview',exact=True).click();page.get_by_role('button',name='Extract with AI',exact=True).click()
     review=page.locator('.real-extraction');review.wait_for(state='visible')
+    # Workspace must fit even a 30-field document, with a locally scrolling table.
+    for width,height in [(1200,800),(1200,900),(900,650)]:
+        page.set_viewport_size({'width':width,'height':height});page.wait_for_timeout(100)
+        save_box=review.get_by_role('button',name='Save confirmed income').bounding_box()
+        assert save_box and save_box['y']+save_box['height']<=height,(width,height,save_box)
+        assert page.evaluate('document.documentElement.scrollHeight<=innerHeight+1')
+        assert page.locator('#payslip').evaluate('e=>e.scrollHeight<=e.clientHeight+1')
+    page.set_viewport_size({'width':1200,'height':900})
+    page.locator('#payslip-expand').click();assert page.locator('#payslip-viewer').evaluate('e=>e.classList.contains("expanded")');page.keyboard.press('Escape');assert not page.locator('#payslip-viewer').evaluate('e=>e.classList.contains("expanded")')
     # Checkbox and label must share one horizontal row in both themes.
     print('Checkbox and label must share one horizontal row in both themes.',flush=True)
     confirm=review.locator('.real-confirm');confirm.scroll_into_view_if_needed()
@@ -277,7 +285,7 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as p:
     review.locator('input[type=checkbox]').last.check();review.get_by_role('checkbox',name='Include YTD Component A',exact=True).uncheck();assert not review.locator('input[type=checkbox]').last.is_checked()
     review.get_by_role('checkbox',name='Include YTD Component A',exact=True).check()
     if os.environ.get('FINTRACK_REVIEW_SCREENSHOT'):
-        review.locator('.review-selection-list').scroll_into_view_if_needed();page.screenshot(path=os.environ['FINTRACK_REVIEW_SCREENSHOT'])
+        review.locator('.rc9-review-body').evaluate('e=>e.scrollTop=0');page.screenshot(path=os.environ['FINTRACK_REVIEW_SCREENSHOT'])
     page.locator('#real-pay-month-btn').click()
     year=int(page.locator('.pop .pop-title').inner_text())
     for _ in range(abs(year-2026)):page.locator('.pop').get_by_role('button',name='Previous' if year>2026 else 'Next',exact=True).click()
@@ -295,7 +303,15 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as p:
     page.locator('#sync').click();page.wait_for_function("document.querySelector('#sync-status').textContent.includes('1 new')")
     page.get_by_role('button',name='Prepare preview',exact=True).click();page.locator('#real-preview img').wait_for(state='visible')
     settings_tab('Data & storage')
-    page.locator('#clear').evaluate('el=>el.closest("details").open=true');page.locator('#clear').click();assert page.locator('#dialog [data-submit]').is_disabled();page.locator('#clear-income').check();assert 'may still be skipped' in page.locator('.clear-warnings').inner_text();page.locator('#clear-history').check();assert 'may still be skipped' not in page.locator('.clear-warnings').inner_text();page.locator('#clear-confirm').check();page.locator('#dialog [data-submit]').click()
+    page.locator('#clear').evaluate('el=>el.closest("details").open=true');page.locator('#clear').click();assert page.locator('#dialog [data-submit]').is_disabled();
+    page.locator('#dialog').get_by_role('button',name='Select all',exact=True).click();assert page.locator('.clear-warnings li').count()==7
+    for theme in ('dark','light'):
+        page.evaluate("theme=>document.documentElement.setAttribute('data-theme',theme)",theme)
+        options=page.locator('.clear-options').bounding_box();warning=page.locator('.clear-warnings').bounding_box();assert options['y']+options['height']<=warning['y']
+        labels=page.locator('.clear-options label').evaluate_all('els=>els.map(e=>({top:e.getBoundingClientRect().top,bottom:e.getBoundingClientRect().bottom}))');assert all(abs(a['bottom']-b['top'])<=1 for a,b in zip(labels,labels[1:]))
+    if os.environ.get('FINTRACK_CLEAR_SCREENSHOT'):page.screenshot(path=os.environ['FINTRACK_CLEAR_SCREENSHOT'])
+    page.locator('#dialog').get_by_role('button',name='Deselect all',exact=True).click();assert page.locator('.clear-warnings').is_hidden();
+    page.locator('#clear-income').check();assert 'may still be skipped' in page.locator('.clear-warnings').inner_text();page.locator('#clear-history').check();assert 'may still be skipped' not in page.locator('.clear-warnings').inner_text();page.locator('#clear-confirm').check();page.locator('#dialog [data-submit]').click()
     page.wait_for_function("document.querySelector('#sync-list').textContent.includes('No import history yet.') && document.querySelector('#real-preview').hidden && document.querySelector('#earn-body').textContent.includes('No income yet') && !document.querySelector('.app').inert")
     assert storage.import_history()==[] and (folder/'First.pdf').read_bytes()==original
     assert page.locator('#real-preview').inner_text()=='' and page.locator('#sync-status').inner_text()==''
@@ -309,15 +325,30 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as p:
     from test_updates import transport
     updater.client=transport
     settings_tab('Updates')
-    page.wait_for_function("document.querySelector('#app-version').textContent==='1.0.0-rc.8'")
+    page.wait_for_function("document.querySelector('#app-version').textContent==='1.0.0-rc.9'")
     page.locator('#update-repo').fill('owner/project');page.locator('#update-save').click()
     page.wait_for_function("document.querySelector('#update-status').textContent.includes('preferences saved')")
-    page.locator('#update-check').click();page.wait_for_function("document.querySelector('#update-status').textContent.includes('rc.9 is available')")
+    page.locator('#update-check').click();page.wait_for_function("document.querySelector('#update-status').textContent.includes('rc.10 is available')")
     page.locator('#update-download').click();page.wait_for_function("document.querySelector('#update-status').textContent.includes('Verified checksum')")
     assert page.locator('#update-open').is_visible()
     assert len(list((storage.root/'backups').glob('before_update_*.json')))==1
-    assert (storage.root/'updates'/'FinTrack-Setup-1.0.0-rc.9-x64.exe').read_bytes()==b'MZtest file'
+    assert (storage.root/'updates'/'FinTrack-Setup-1.0.0-rc.10-x64.exe').read_bytes()==b'MZtest file'
 
+    print('Automatic import: one user initiation, known destination, validated commit without review.',flush=True)
+    page.close();storage=JsonStorage(Path(directory)/'auto-profile');bridge=Bridge(storage)
+    auto_folder=Path(directory)/'auto-pdfs';auto_folder.mkdir()
+    from test_rc9_workflow import synthetic_payroll
+    synthetic_payroll(auto_folder/'valid.pdf')
+    state=storage.read();records=json.loads(state['fin-records-v1']);records['earnings']['Employer']={'id':'source','color':'blue','netKey':'net','columns':[],'labels':{},'rows':[{'period':'2026-10','_record_id':'old','net':39000}]}
+    state.update({'fin-records-v1':json.dumps(records),'fin-payslip-folder':str(auto_folder),'fin-ai-provider':'gemini','fin-ai-model':json.dumps('gemini-test'),'fin-import-automation':json.dumps({'privacy':False,'income':False})});storage.write(state);assert bridge.set_ai_key('mock-key')['ok']
+    gemini.extract=lambda *a,**k:{'company':'Employer','month':'November','year':'V005','fields':[{'name':n,'type':t,'placeholder':f'V{i:03d}'} for i,(n,t) in enumerate([('Basic Salary','earning'),('Gross Pay','gross'),('PF','deduction'),('Net Pay','net'),('Pay year','date')],1)]}
+    page=open_ui();page.wait_for_function("document.querySelector('#disk-status').textContent === 'Local storage ready'");payslips();assert page.locator('#auto-import-notice').is_visible()
+    page.locator('#sync').click();page.wait_for_function("document.querySelector('#sync-status').textContent.includes('1 new')")
+    assert storage.import_history()[0]['status']=='pending'
+    page.locator('#process-pending').click();page.wait_for_function("document.querySelector('#upload-queue').textContent.includes('1 saved')")
+    assert not page.locator('#dialog').is_visible() and not page.locator('.real-extraction').count()
+    assert storage.import_history()[0]['status']=='imported'
+    assert '39,000' in page.locator('#earn-body').text_content()
     assert not errors,errors
     browser.close()
     print('UI smoke test passed: add/edit income, blank column, add/edit/remove expense, budget, masking value, reload and recurring rule generation/deletion.')

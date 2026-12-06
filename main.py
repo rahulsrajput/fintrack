@@ -444,54 +444,62 @@ class Bridge:
                 return {'ok':True}
             except ValidationError as e:return {'ok':False,'error':str(e)}
 
-    def _validated_request(self,p,known_destination=False):
+    def _validated_request(self,p,known_destination=False, reasons=None):
+        def block(message):
+            if reasons is not None: reasons.append(message)
+            return None
         import json
         from ai.review import needs_review
         from storage.schema_validator import month as valid_month, name as valid_name
-        if not p or p.get('committed') or not p.get('extracted') or p.get('review_required',True):return None
-        if p.get('approved_workflow') is not None and self._preview_context(p)!=self._approval_context():return None
+        if not p or p.get('committed') or not p.get('extracted'):return block('Extraction is unavailable or already saved.')
+        coverage=p['extraction'].get('coverage',{})
+        if coverage.get('missing') or coverage.get('uncertain'):return block('Missing or unclassified placeholders must be resolved.')
+        if p.get('review_required',True):return block('Full review required: classification or salary totals could not be reconciled.')
+        if p.get('approved_workflow') is not None and self._preview_context(p)!=self._approval_context():return block('Workflow or provider settings changed; regenerate the preview.')
         data=p['extraction'];state=self._store.read();prefs=json.loads(state.get('fin-import-automation','{}'))
         months='january february march april may june july august september october november december'.split()
         m=str(data['month']).lower()
         try:
             detected=f"{data['year']}-{(months.index(m)+1 if m in months else int(m)):02d}"
             valid_month(detected);valid_name(data['company'])
-        except (ValueError,TypeError):return None
+        except (ValueError,TypeError):return block('Company or pay period is missing or invalid.')
         destination=p.get('destination')
         if not destination and known_destination is True:
             # Explicit queue consent is limited to an existing exact source and a complete visible period.
             sources=json.loads(state['fin-records-v1'])['earnings']
             source=next((x for x in sources if x.casefold()==data['company'].strip().casefold()),None)
             if source is not None:destination=(source,detected)
-        if not destination:return None
+        if not destination:return block('Company is not an exact existing income source or the destination is unconfirmed.')
         source,period=destination
-        if data['company'].strip().casefold()!=source.casefold() or detected!=period or needs_review(data):return None
+        if data['company'].strip().casefold()!=source.casefold() or detected!=period:return block('Confirmed company or period does not match the document.')
+        if needs_review(data):return block('Full review required: classification or salary totals could not be reconciled.')
         mode=prefs.get('selection','essential');fields=data['fields']
         if mode=='custom':
             selected=prefs.get('companies',{}).get(source.lower())
-            if not selected or not set(selected)<=set(f['type']+':'+f['name'].strip().lower() for f in fields):return None
+            if not selected or not set(selected)<=set(f['type']+':'+f['name'].strip().lower() for f in fields):return block('The company-specific field selection is missing or does not match extracted fields.')
             fields=[f for f in fields if f['type']=='net' or f['type']+':'+f['name'].strip().lower() in selected]
         elif mode=='essential':fields=[f for f in fields if f['type'] in ('earning','deduction','gross','net','deduction_total') or (f['type'] in ('arrears','reimbursement','bonus') and f.get('period') in ('current_month','arrears') and f.get('role')=='component')]
-        if len(fields)>150:return None
+        if len(fields)>150:return block('Too many selected fields; choose at most 150.')
         sources=json.loads(state['fin-records-v1'])['earnings']
-        if any(k.casefold()==source.casefold() and any(r['period']==period for r in v['rows']) for k,v in sources.items()):return None
+        if any(k.casefold()==source.casefold() and any(r['period']==period for r in v['rows']) for k,v in sources.items()):return block('An income record already exists for this company and month.')
         return {'source':source,'period':period,'fields':[{k:f[k] for k in ('name','type','amount')} for f in fields],'confirmed':True,'expected_record_id':None}
 
     @protect
     def income_save_status(self,token,known_destination=False):
         with self._preview_lock:
-            return {'ok':True,'eligible':self._validated_request(self._document(token),known_destination) is not None}
+            reasons=[];request=self._validated_request(self._document(token),known_destination,reasons)
+            return {'ok':True,'eligible':request is not None,'reason':reasons[0] if reasons else ''}
 
     @protect
     def auto_save_income(self, token, manual_approval=False, known_destination=False):
         import json
         with self._preview_lock:
             prefs=json.loads(self._store.read().get('fin-import-automation','{}'))
-            if prefs.get('income',True) is not False and manual_approval is not True:return {'ok':True,'saved':False}
-            request=self._validated_request(self._document(token),known_destination)
-            if request is None:return {'ok':True,'saved':False}
+            if prefs.get('income',True) is not False and manual_approval is not True:return {'ok':True,'saved':False,'reason':'Manual extraction approval is enabled.'}
+            reasons=[];request=self._validated_request(self._document(token),known_destination,reasons)
+            if request is None:return {'ok':True,'saved':False,'reason':reasons[0] if reasons else 'Validation requires review.'}
             result=self.commit_income_import(token,request)
-            if result.get('conflict'):return {'ok':True,'saved':False}
+            if result.get('conflict'):return {'ok':True,'saved':False,'reason':'An income record already exists for this company and month.'}
             return {**result,'saved':result.get('ok',False)}
 
     @protect

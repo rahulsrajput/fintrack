@@ -1,4 +1,4 @@
-fin.track 1.0.0-rc.8 — private testing candidate
+fin.track 1.0.0-rc.9 — private testing candidate
 
 Close all fin.track windows and wait for Saved locally before installing or upgrading.
 Back up %LOCALAPPDATA%\FinTrack to a private location first. That folder contains sensitive data and is not part of the installation directory.

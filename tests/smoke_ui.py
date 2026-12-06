@@ -309,14 +309,14 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as p:
     from test_updates import transport
     updater.client=transport
     settings_tab('Updates')
-    page.wait_for_function("document.querySelector('#app-version').textContent==='1.0.0-rc.7'")
+    page.wait_for_function("document.querySelector('#app-version').textContent==='1.0.0-rc.8'")
     page.locator('#update-repo').fill('owner/project');page.locator('#update-save').click()
     page.wait_for_function("document.querySelector('#update-status').textContent.includes('preferences saved')")
-    page.locator('#update-check').click();page.wait_for_function("document.querySelector('#update-status').textContent.includes('rc.8 is available')")
+    page.locator('#update-check').click();page.wait_for_function("document.querySelector('#update-status').textContent.includes('rc.9 is available')")
     page.locator('#update-download').click();page.wait_for_function("document.querySelector('#update-status').textContent.includes('Verified checksum')")
     assert page.locator('#update-open').is_visible()
     assert len(list((storage.root/'backups').glob('before_update_*.json')))==1
-    assert (storage.root/'updates'/'FinTrack-Setup-1.0.0-rc.8-x64.exe').read_bytes()==b'MZtest file'
+    assert (storage.root/'updates'/'FinTrack-Setup-1.0.0-rc.9-x64.exe').read_bytes()==b'MZtest file'
 
     assert not errors,errors
     browser.close()

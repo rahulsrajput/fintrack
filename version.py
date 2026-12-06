@@ -1,3 +1,3 @@
 """Single source of application version metadata."""
-VERSION = '1.0.0-rc.7'
-WINDOWS_VERSION = (1, 0, 0, 7)
+VERSION = '1.0.0-rc.8'
+WINDOWS_VERSION = (1, 0, 0, 8)

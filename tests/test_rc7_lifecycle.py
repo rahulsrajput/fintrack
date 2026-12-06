@@ -103,7 +103,7 @@ def test_rich_period_roles_nonadditive():
 
 @pytest.mark.parametrize('mode',['redirect','truncated','cancel','checksum','magic','encoding','oversized'])
 def test_update_integrity_and_cleanup(tmp_path,mode):
-    name='FinTrack-Setup-1.0.0-rc.8-x64.exe';exe=b'MZsynthetic';payload=b'XXsynthetic' if mode=='magic' else exe
+    name='FinTrack-Setup-1.0.0-rc.9-x64.exe';exe=b'MZsynthetic';payload=b'XXsynthetic' if mode=='magic' else exe
     digest=hashlib.sha256(payload).hexdigest();progress=[];cancel=[False]
     def handle(req):
         if req.url.path.endswith('SHA256SUMS.txt'):return httpx.Response(200,text=f'{digest}  {name}\n')
@@ -116,7 +116,7 @@ def test_update_integrity_and_cleanup(tmp_path,mode):
         progress.append((n,total))
         if mode=='cancel' and n:cancel[0]=True
     with httpx.Client(transport=httpx.MockTransport(handle)) as client:
-        selected=updater.select_release([release('v1.0.0-rc.8')],'a/b')
+        selected=updater.select_release([release('v1.0.0-rc.9')],'a/b')
         if mode=='redirect':
             dest=updater.download(tmp_path,'a/b',selected,client,progress_detail=tick);assert dest.read_bytes()==exe;assert progress[-1]==(len(exe),len(exe))
         elif mode=='encoding':

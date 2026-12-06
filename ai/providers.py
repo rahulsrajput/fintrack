@@ -78,3 +78,55 @@ def extract(provider,key,model,pages,base='',client=None,comprehensive=False):
             text=choice['message']['content']
         return gemini.strict_json(text)
     except (KeyError,IndexError,TypeError,ValueError,AttributeError,RecursionError):raise AIError('Provider returned incomplete or malformed extraction. Retry or choose a compatible vision model.') from None
+
+
+def extract_batch(provider,key,model,documents,base='',client=None):
+    """One request, explicitly delimited documents; never combine value maps."""
+    model=model_id(provider,model)
+    if not 1<=len(documents)<=5 or any(not pages for _,pages in documents) or sum(len(p) for _,pages in documents for p in pages)>18_000_000:
+        raise AIError('Batch exceeds inline request limits. Retry individually.')
+    instruction=INSTRUCTION+' Return {"documents":[{"document_id":"DOC_001","company":"","month":"","year":"","fields":[]}]}. Return one object per labeled document. Placeholders are local to each document; never mix documents.'
+    parts=[('text',instruction)]
+    for doc,pages in documents:
+        parts.append(('text','BEGIN DOCUMENT '+doc))
+        parts.extend(('image',p) for p in pages)
+        parts.append(('text','END DOCUMENT '+doc))
+    if provider=='gemini':
+        import copy
+        schema=copy.deepcopy(gemini.SCHEMA);schema['properties']['document_id']={'type':'STRING'};schema['required'].append('document_id')
+        body={'contents':[{'role':'user','parts':[{'text':v} if k=='text' else {'inlineData':{'mimeType':'image/png','data':v}} for k,v in parts]}],'generationConfig':{'responseMimeType':'application/json','responseSchema':{'type':'OBJECT','properties':{'documents':{'type':'ARRAY','items':schema}},'required':['documents']},'temperature':0}}
+        result=gemini.request(key,model,body,client)
+    elif provider=='anthropic':
+        if any(k=='image' and len(v)>6_600_000 for k,v in parts):raise AIError('A masked page exceeds the Claude image size limit.')
+        body={'model':model,'max_tokens':16384,'messages':[{'role':'user','content':[{'type':'text','text':v} if k=='text' else {'type':'image','source':{'type':'base64','media_type':'image/png','data':v}} for k,v in parts]}]}
+        result=request(provider,key,CLAUDE+'/messages',body,client)
+    else:
+        body={'model':model,'messages':[{'role':'user','content':[{'type':'text','text':v} if k=='text' else {'type':'image_url','image_url':{'url':'data:image/png;base64,'+v}} for k,v in parts]}],'response_format':{'type':'json_object'}}
+        if provider=='openai':body['store']=False
+        result=request(provider,key,(OPENAI if provider=='openai' else endpoint(base))+'/chat/completions',body,client)
+    try:
+        if provider=='gemini':
+            c=result['candidates'][0]
+            if c.get('finishReason')!='STOP':raise ValueError()
+            text=''.join(p['text'] for p in c['content']['parts'] if 'text' in p and not p.get('thought'))
+        elif provider=='anthropic':
+            if result['stop_reason']!='end_turn':raise ValueError()
+            text=''.join(p['text'] for p in result['content'] if p['type']=='text')
+        else:
+            c=result['choices'][0]
+            if c['finish_reason']!='stop' or c['message'].get('refusal'):raise ValueError()
+            text=c['message']['content']
+        return split_batch(gemini.strict_json(text),[d for d,_ in documents])
+    except (KeyError,IndexError,TypeError,ValueError,AttributeError,RecursionError):raise AIError('Invalid batch response. Retry documents individually.') from None
+
+
+def split_batch(result,ids):
+    if not isinstance(result,dict) or set(result)!={'documents'} or not isinstance(result['documents'],list):raise AIError('Invalid batch structure.')
+    out={}; duplicates=set()
+    for row in result['documents']:
+        if not isinstance(row,dict) or not isinstance(row.get('document_id'),str) or row['document_id'] not in ids:raise AIError('Unknown batch document ID.')
+        doc=row['document_id']
+        if doc in out:duplicates.add(doc)
+        out[doc]={k:v for k,v in row.items() if k!='document_id'}
+    for doc in duplicates:out.pop(doc,None)
+    return out

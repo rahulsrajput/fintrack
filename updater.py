@@ -49,7 +49,7 @@ def set_config(root,repo,automatic):
 
 def allowed_url(url):
     p=urlsplit(str(url))
-    return p.scheme=='https' and p.hostname in {'api.github.com','github.com','release-assets.githubusercontent.com','objects.githubusercontent.com'} and not p.username and not p.password and p.port in (None,443)
+    return p.scheme=='https' and p.hostname in {'api.github.com','github.com','release-assets.githubusercontent.com','objects.githubusercontent.com','github-releases.githubusercontent.com'} and not p.username and not p.password and p.port in (None,443)
 
 @contextmanager
 def response_stream(client,url):
@@ -59,7 +59,7 @@ def response_stream(client,url):
             if r.status_code in (301,302,303,307,308):
                 from urllib.parse import urljoin
                 url=urljoin(str(url),r.headers.get('location',''));continue
-            if r.status_code!=200:raise UpdateError('GitHub update service unavailable. Check repository access or retry later.')
+            if r.status_code!=200:raise UpdateError(f'GitHub download returned HTTP {r.status_code}. Check repository access or retry later.')
             yield r
             return
     raise UpdateError('Too many update redirects.')
@@ -100,7 +100,7 @@ def checksum_for(raw,name):
     if len(matches)!=1:raise UpdateError('Installer checksum is missing or ambiguous.')
     return matches[0]
 
-def download(root,repo,release,client):
+def download(root,repo,release,client,progress=None):
     # Derive URLs, never follow arbitrary asset URLs from API responses.
     valid_repo(repo);tag=release['tag'];version=release['version'];name=release['name']
     if version_key(tag) is None or tag.removeprefix('v')!=version or name!=f'FinTrack-Setup-{version}-x64.exe' or version_key(tag)<=version_key(VERSION):raise UpdateError('Invalid or outdated installer selection.')
@@ -118,6 +118,7 @@ def download(root,repo,release,client):
                     if size>MAX_INSTALLER:raise UpdateError('Installer exceeds the supported download size.')
                     if len(magic)<2:magic.extend(chunk[:2-len(magic)])
                     digest_actual.update(chunk);f.write(chunk)
+                    if progress:progress(size)
             if magic!=b'MZ' or digest_actual.hexdigest()!=digest:raise UpdateError('Installer integrity verification failed. Nothing installed.')
             f.flush();os.fsync(f.fileno())
         os.replace(tmp,dest)

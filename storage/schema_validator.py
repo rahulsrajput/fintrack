@@ -190,9 +190,16 @@ def validate(values, *, upgrade=False):
             if s['fin-ai-endpoint']:endpoint(s['fin-ai-endpoint'])
         except AIError as e:raise ValidationError(str(e)) from None
     if 'fin-theme' in s: need(s['fin-theme'] in {'light','dark'},'Invalid theme.')
-    for key, allowed in [('fin-import-automation',{'privacy','income','comprehensive'}),('fin-page-sizes-v1',{'earn','exp','history'})]:
+    for key, allowed in [('fin-import-automation',{'privacy','income','comprehensive','batch_size','selection','companies'}),('fin-page-sizes-v1',{'earn','exp','history'})]:
         if key in s:
             obj = s[key]; object_keys(obj,set(),allowed)
-            if key=='fin-import-automation': need(all(type(v) is bool for v in obj.values()),'Invalid review preference.')
+            if key=='fin-import-automation':
+                need(all(type(v) is bool for k,v in obj.items() if k in ('privacy','income','comprehensive')),'Invalid review preference.')
+                need(type(obj.get('batch_size',1)) is int and obj.get('batch_size',1) in (1,2,3,5),'Invalid batch size.')
+                need(obj.get('selection','essential') in ('essential','all','custom'),'Invalid field selection.')
+                companies=obj.get('companies',{})
+                need(isinstance(companies,dict) and len(companies)<=200,'Invalid company preferences.')
+                for company,fields in companies.items():
+                    need(isinstance(company,str) and 0<len(company)<=200 and isinstance(fields,list) and len(fields)<=150 and all(isinstance(f,str) and 0<len(f)<=250 for f in fields) and len(set(fields))==len(fields),'Invalid company fields.')
             else: need(all(type(v) is int and v in (5,10,20,50) for v in obj.values()),'Invalid page size.')
     return s

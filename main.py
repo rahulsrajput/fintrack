@@ -1,3 +1,4 @@
+import httpx
 import os
 import sys
 from version import VERSION
@@ -12,7 +13,7 @@ from storage.schema_validator import validate, encode, dumps, ValidationError, n
 EXPECTED_ERRORS = (OSError, ValueError, KeyError, TypeError, OverflowError, RecursionError)
 
 class Bridge:
-    def __init__(self, store): self._store = store; self._window = None; self._preview = None; self._preview_lock = __import__("threading").RLock(); self._credentials=Credentials()
+    def __init__(self, store): self._store = store; self._window = None; self._preview = None; self._batch_previews = {}; self._preview_lock = __import__("threading").RLock(); self._credentials=Credentials()
     @protect
     def update_settings(self):
         return {'ok':True,'version':VERSION,**updater.get_config(self._store.root)}
@@ -27,15 +28,18 @@ class Bridge:
             with updater.client() as client: release=updater.check(config['repo'],client)
             return {'ok':True,'release':release,'version':VERSION}
         except updater.UpdateError as e:return {'ok':False,'error':str(e)}
+    def download_progress(self):
+        return {'bytes':getattr(self,'_update_bytes',0)}
     @protect
     def download_update(self, expected_repo, expected_tag):
+        self._update_bytes=0
         try:
             config=updater.get_config(self._store.root)
             with updater.client() as client:
                 release=updater.check(config['repo'],client)
                 if not release:raise updater.UpdateError('No newer compatible release is available.')
                 if config['repo']!=expected_repo or release['tag']!=expected_tag:raise updater.UpdateError('Release or repository changed. Check for updates again before downloading.')
-                dest=updater.download(self._store.root,config['repo'],release,client)
+                dest=updater.download(self._store.root,config['repo'],release,client,progress=lambda n:setattr(self,'_update_bytes',n))
             # Snapshot the complete validated local domain files, never send backup externally.
             from storage.json_storage import atomic_write, VERSION as STORAGE_VERSION
             from uuid import uuid4
@@ -45,6 +49,9 @@ class Bridge:
                 atomic_write(backup,{'schema_version':STORAGE_VERSION,'files':self._store._files()})
             return {'ok':True,'name':dest.name,'version':release['version']}
         except updater.UpdateError as e:return {'ok':False,'error':str(e)}
+        except httpx.TimeoutException:return {'ok':False,'error':'Installer download timed out. Retry or use the GitHub release page.'}
+        except httpx.RequestError:return {'ok':False,'error':'Network connection failed while downloading. Retry or use the GitHub release page.'}
+        except OSError:return {'ok':False,'error':'Unable to write installer or backup. Check disk space and permissions.'}
     @protect
     def open_updates_folder(self):
         folder=self._store.root/'updates'
@@ -58,10 +65,10 @@ class Bridge:
     def save_state(self, values):
         try:
             with self._preview_lock:
-                previous=self._store.read().get('fin-sensitive-values') if self._preview else None
+                previous=self._store.read().get('fin-sensitive-values') if self._preview or self._batch_previews else None
                 self._store.write(values)
-                if self._preview and previous!=self._store.read().get('fin-sensitive-values'):
-                    self._preview=None
+                if previous is not None and previous!=self._store.read().get('fin-sensitive-values'):
+                    self._preview=None; self._batch_previews.clear()
             return {'ok':True}
         except ValidationError as err:
             return {'ok':False,'error':str(err)}
@@ -77,7 +84,7 @@ class Bridge:
     @protect
     def clear_financial_data(self):
         with self._preview_lock:
-            self._preview=None
+            self._preview=None; self._batch_previews.clear()
             values=self._store.clear_financial_data()
             return {'ok':True,'values':values,'history':[]}
     @protect
@@ -86,7 +93,7 @@ class Bridge:
         allowed={'income','expenses','budgets','history','recurring','settings','credentials'}
         need(isinstance(selections,list) and bool(selections) and all(isinstance(k,str) and k in allowed for k in selections) and len(set(selections))==len(selections),'Select valid data to clear.')
         with self._preview_lock:
-            self._preview=None
+            self._preview=None; self._batch_previews.clear()
             # Remove current provider credential first so resetting preferences cannot change its scope.
             # On vault failure, no JSON reset is attempted; retry is safe.
             if 'credentials' in selections:
@@ -183,6 +190,63 @@ class Bridge:
         with self._preview_lock: self._preview=None
         return {'ok':True}
     @protect
+    def clear_batch_previews(self):
+        with self._preview_lock:self._batch_previews.clear()
+        return {'ok':True}
+
+    @protect
+    def retain_batch_preview(self, token):
+        with self._preview_lock:
+            p=self._preview
+            if not p or p['token']!=token or not p['approved'] or len(self._batch_previews)>=5 or any(q['hash']==p['hash'] for q in self._batch_previews.values()):
+                return {'ok':False,'error':'Invalid or duplicate batch preview.'}
+            self._batch_previews[token]=p;self._preview=None
+            return {'ok':True}
+
+    @protect
+    def activate_batch_preview(self, token):
+        with self._preview_lock:
+            p=self._batch_previews.pop(token,None)
+            if not p or not p.get('extracted'):return {'ok':False,'error':'Batch extraction expired.'}
+            self._preview=p
+            return {'ok':True}
+
+    @protect
+    def extract_income_batch(self, tokens):
+        import json
+        from ai.review import needs_review
+        with self._preview_lock:
+            try:
+                if not isinstance(tokens,list) or not 1<=len(tokens)<=5 or any(not isinstance(t,str) for t in tokens) or len(set(tokens))!=len(tokens):raise gemini.AIError('Invalid batch selection.')
+                provider,key,model,base=self._ai_settings()
+                scope=providers.scope(provider,base)
+                prefs=json.loads(self._store.read().get('fin-import-automation','{}'))
+                docs=[]; valid={}; results={}
+                for i,t in enumerate(tokens):
+                    p=self._batch_previews.get(t)
+                    if not p or not p['approved'] or p.get('approved_scope')!=scope or (p.get('automatic_approval') and prefs.get('privacy',True) is not False):
+                        results[t]={'ok':False,'error':'Approval expired.'};continue
+                    automatic=p.get('automatic_approval',False);self._preview=p
+                    if not self.approve_masked_preview(t)['ok']:
+                        results[t]={'ok':False,'error':'PDF or masking settings changed.'};continue
+                    p['automatic_approval']=automatic
+                    doc=f'DOC_{i+1:03d}';docs.append((doc,p['pages']));valid[doc]=(t,p)
+                self._preview=None
+                if docs:
+                    raw=providers.extract_batch(provider,key,model,docs,base)
+                    for doc,(t,p) in valid.items():
+                        try:
+                            result=gemini.restore(raw.get(doc),p['mapping'],coverage=True)
+                            p['extracted']=True; p['extraction']=result; p['review_required']=bool(result['coverage']['missing'] or result['coverage']['uncertain']) or needs_review(result)
+                            results[t]={'ok':True,'extraction':result,'review_required':bool(result['coverage']['missing'] or result['coverage']['uncertain']) or needs_review(result)}
+                        except gemini.AIError as e:results[t]={'ok':False,'error':str(e)}
+                for t in tokens:
+                    if not results[t]['ok']:self._batch_previews.pop(t,None)
+                return {'ok':True,'results':results}
+            except gemini.AIError as e:return {'ok':False,'error':str(e)}
+            finally:self._preview=None
+
+    @protect
     def set_ai_key(self, key, persist=False):
         try:
             if type(persist) is not bool: raise gemini.AIError('Invalid credential preference.')
@@ -233,8 +297,47 @@ class Bridge:
                 result=gemini.restore(providers.extract(provider,key,model,p['pages'],base,**({'comprehensive':True} if comprehensive else {})),p['mapping'],comprehensive=comprehensive,coverage=True)
                 p['extracted']=True
                 from ai.review import needs_review
-                return {'ok':True,'extraction':result,'review_required':comprehensive or bool(result['coverage']['missing'] or result['coverage']['uncertain']) or needs_review(result)}
+                p['extraction']=result; p['review_required']=bool(result['coverage']['missing'] or result['coverage']['uncertain']) or needs_review(result)
+                return {'ok':True,'extraction':result,'review_required':p['review_required']}
             except gemini.AIError as e:return {'ok':False,'error':str(e)}
+
+    @protect
+    def confirm_import_destination(self, token, source, period):
+        from storage.schema_validator import name, month
+        with self._preview_lock:
+            try:
+                p=self._preview
+                if not p or p['token']!=token or p.get('extracted'):raise ValidationError('Confirm destination before extraction.')
+                name(source);month(period)
+                p['destination']=(source,period)
+                return {'ok':True}
+            except ValidationError as e:return {'ok':False,'error':str(e)}
+
+    @protect
+    def auto_save_income(self, token):
+        import json
+        from ai.review import needs_review
+        with self._preview_lock:
+            p=self._preview
+            prefs=json.loads(self._store.read().get('fin-import-automation','{}'))
+            if not p or p['token']!=token or not p.get('extracted') or not p.get('destination') or p.get('review_required',True) or prefs.get('income',True) is not False:
+                return {'ok':True,'saved':False}
+            data=p['extraction']; source,period=p['destination']
+            months='january february march april may june july august september october november december'.split()
+            m=str(data['month']).lower()
+            try: detected=f"{data['year']}-{(months.index(m)+1 if m in months else int(m)):02d}"
+            except ValueError:return {'ok':True,'saved':False}
+            if data['company'].strip().casefold()!=source.casefold() or detected!=period or needs_review(data):return {'ok':True,'saved':False}
+            mode=prefs.get('selection','essential'); fields=data['fields']
+            if mode=='custom':
+                selected=prefs.get('companies',{}).get(source.lower())
+                if not selected or not set(selected)<=set(f['type']+':'+f['name'].strip().lower() for f in fields):return {'ok':True,'saved':False}
+                fields=[f for f in fields if f['type']=='net' or f['type']+':'+f['name'].strip().lower() in selected]
+            elif mode=='essential':fields=[f for f in fields if f['type'] in ('earning','deduction','gross','net')]
+            request={'source':source,'period':period,'fields':[{k:f[k] for k in ('name','type','amount')} for f in fields],'confirmed':True,'expected_record_id':None}
+            result=self.commit_income_import(token,request)
+            if result.get('conflict'):return {'ok':True,'saved':False}
+            return {**result,'saved':result.get('ok',False)}
 
     @protect
     def commit_income_import(self, token, request):

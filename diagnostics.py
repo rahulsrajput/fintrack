@@ -7,6 +7,12 @@ from pathlib import Path
 import threading
 
 CODES = {
+ 'clear_batch_previews': ('DISCARD','Cannot discard batch previews.'),
+ 'retain_batch_preview': ('APPROVAL','Cannot retain approved preview.'),
+ 'activate_batch_preview': ('AI_EXTRACT','Cannot open batch result.'),
+ 'extract_income_batch': ('AI_EXTRACT','Cannot safely extract batch.'),
+ 'confirm_import_destination': ('APPROVAL','Invalid import destination.'),
+ 'auto_save_income': ('IMPORT_SAVE','Cannot confirm automatic save. Check local records before retrying.'),
  'clear_selected_data': ('DATA_CLEAR','Cannot confirm selected reset. Retry to recover the local transaction. Credential removal may already have completed.'),
  'clear_financial_data': ('DATA_CLEAR','Cannot confirm data reset. Retry to recover the local transaction.'),
  'update_settings': ('UPDATE_CONFIG','Cannot read update preferences.'),

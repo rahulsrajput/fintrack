@@ -48,17 +48,21 @@ def set_config(root,repo,automatic):
     return data
 
 def allowed_url(url):
-    p=urlsplit(str(url))
-    return p.scheme=='https' and p.hostname in {'api.github.com','github.com','release-assets.githubusercontent.com','objects.githubusercontent.com','github-releases.githubusercontent.com'} and not p.username and not p.password and p.port in (None,443)
+    try:
+        p=urlsplit(str(url));port=p.port
+    except ValueError:return False
+    return p.scheme=='https' and p.hostname in {'api.github.com','github.com','release-assets.githubusercontent.com','objects.githubusercontent.com','github-releases.githubusercontent.com'} and not p.username and not p.password and port in (None,443)
 
 @contextmanager
 def response_stream(client,url):
     for _ in range(5):
         if not allowed_url(url):raise UpdateError('Unexpected update download destination.')
-        with client.stream('GET',url,headers={'Accept':'application/vnd.github+json'} if urlsplit(str(url)).hostname=='api.github.com' else {}) as r:
+        with client.stream('GET',url,headers={'Accept-Encoding':'identity',**({'Accept':'application/vnd.github+json'} if urlsplit(str(url)).hostname=='api.github.com' else {})}) as r:
             if r.status_code in (301,302,303,307,308):
                 from urllib.parse import urljoin
-                url=urljoin(str(url),r.headers.get('location',''));continue
+                location=r.headers.get('location')
+                if not location:raise UpdateError('GitHub returned a redirect without a destination.')
+                url=urljoin(str(url),location);continue
             if r.status_code!=200:raise UpdateError(f'GitHub download returned HTTP {r.status_code}. Check repository access or retry later.')
             yield r
             return
@@ -94,18 +98,24 @@ def check(repo,client):
 
 def checksum_for(raw,name):
     matches=[]
-    for line in raw.decode('ascii').splitlines():
+    try:lines=raw.decode('ascii').splitlines()
+    except UnicodeError:raise UpdateError('Installer checksum file has invalid encoding.') from None
+    for line in lines:
         m=re.fullmatch(r'([0-9a-fA-F]{64})\s+\*?([^\r\n]+)',line.strip())
         if m and m.group(2)==name:matches.append(m.group(1).lower())
     if len(matches)!=1:raise UpdateError('Installer checksum is missing or ambiguous.')
     return matches[0]
 
-def download(root,repo,release,client,progress=None):
+def download(root,repo,release,client,progress=None,*,progress_detail=None,cancelled=None):
     # Derive URLs, never follow arbitrary asset URLs from API responses.
     valid_repo(repo);tag=release['tag'];version=release['version'];name=release['name']
     if version_key(tag) is None or tag.removeprefix('v')!=version or name!=f'FinTrack-Setup-{version}-x64.exe' or version_key(tag)<=version_key(VERSION):raise UpdateError('Invalid or outdated installer selection.')
     base=f'https://github.com/{repo}/releases/download/{tag}/'
+    def check_cancelled():
+        if cancelled and cancelled():raise UpdateError('Download cancelled. No installer was installed.')
+    check_cancelled()
     digest=checksum_for(request_bytes(client,base+'SHA256SUMS.txt',65536),name)
+    check_cancelled()
     folder=Path(root)/'updates';folder.mkdir(parents=True,exist_ok=True);dest=folder/name
     fd,tmp_name=tempfile.mkstemp(prefix='.download-',suffix='.tmp',dir=folder)
     tmp=Path(tmp_name)
@@ -113,14 +123,26 @@ def download(root,repo,release,client,progress=None):
         with os.fdopen(fd,'wb') as f:
             digest_actual=hashlib.sha256();size=0;magic=bytearray()
             with response_stream(client,base+name) as response:
+                if response.headers.get('content-encoding','identity').lower()!='identity':raise UpdateError('Unexpected installer content encoding.')
+                length=response.headers.get('content-length');total=None
+                if length is not None:
+                    if not length.isdigit() or len(length)>12:raise UpdateError('Invalid installer content length.')
+                    total=int(length)
+                    if total>MAX_INSTALLER:raise UpdateError('Installer exceeds the supported download size.')
+                if progress_detail:progress_detail(0,total)
                 for chunk in response.iter_bytes(chunk_size=65536):
-                    size+=len(chunk)
+                    check_cancelled();size+=len(chunk)
                     if size>MAX_INSTALLER:raise UpdateError('Installer exceeds the supported download size.')
                     if len(magic)<2:magic.extend(chunk[:2-len(magic)])
                     digest_actual.update(chunk);f.write(chunk)
                     if progress:progress(size)
-            if magic!=b'MZ' or digest_actual.hexdigest()!=digest:raise UpdateError('Installer integrity verification failed. Nothing installed.')
+                    if progress_detail:progress_detail(size,total)
+            check_cancelled()
+            if total is not None and size!=total:raise UpdateError('Installer download was truncated or length changed. Retry.')
+            if magic!=b'MZ':raise UpdateError('Downloaded file is not a Windows installer. Nothing installed.')
+            if digest_actual.hexdigest()!=digest:raise UpdateError('Installer checksum mismatch. Nothing installed.')
             f.flush();os.fsync(f.fileno())
+        check_cancelled()
         os.replace(tmp,dest)
     finally:tmp.unlink(missing_ok=True)
     return dest

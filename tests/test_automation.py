@@ -49,7 +49,7 @@ def test_auto_still_requires_destination_confirmation(registered):
     ([('earning',-40000),('gross',-40000),('net',-40000)],True),
 ])
 def test_reconciliation(fields,expected):
-    assert needs_review({'fields':[{'type':t,'amount':v} for t,v in fields]}) is expected
+    assert needs_review({'fields':[{'name':str(i),'type':t,'amount':v} for i,(t,v) in enumerate(fields)]}) is expected
 
 def test_failed_auto_request_does_not_drop_approval_mode(registered):
     from ai.gemini import AIError

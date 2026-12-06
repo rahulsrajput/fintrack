@@ -52,7 +52,7 @@ def test_connection(provider,key,model,base='',client=None):
     if not isinstance(result,dict) or result.get('id')!=model:raise AIError('Model access could not be verified.')
 
 # Portable JSON instruction; strict validation is performed locally by restore().
-INSTRUCTION=gemini.COVERAGE_PROMPT+'\nJSON object shape: {"company":"", "month":"", "year":"", "fields":[{"name":"Basic Salary","placeholder":"V001","type":"earning"}]}. Use the classification types specified above.'
+INSTRUCTION=gemini.COVERAGE_PROMPT+'\nJSON object shape: {"company":"", "month":"", "year":"", "fields":[{"name":"Basic Salary","placeholder":"V001","type":"earning","period":"current_month","role":"component","context":"Current"}]}. Use the classification types specified above.'
 
 def extract(provider,key,model,pages,base='',client=None,comprehensive=False):
     model=model_id(provider,model)
@@ -80,12 +80,46 @@ def extract(provider,key,model,pages,base='',client=None,comprehensive=False):
     except (KeyError,IndexError,TypeError,ValueError,AttributeError,RecursionError):raise AIError('Provider returned incomplete or malformed extraction. Retry or choose a compatible vision model.') from None
 
 
+MAX_BATCH_PAGES = 30
+MAX_BATCH_BYTES = 18_000_000
+
+
+def validate_batch_documents(documents):
+    """Validate boundaries and budgets before any provider receives images."""
+    if not isinstance(documents, (list, tuple)) or not 1 <= len(documents) <= 5:
+        raise AIError('Invalid batch selection. Select one to five documents.')
+    ids = set()
+    page_count = byte_count = 0
+    for item in documents:
+        if not isinstance(item, (list, tuple)) or len(item) != 2:
+            raise AIError('Invalid batch document.')
+        doc, pages = item
+        if not isinstance(doc, str) or not re.fullmatch(r'DOC_[A-Za-z0-9_-]{1,64}', doc) or doc in ids:
+            raise AIError('Invalid or duplicate batch document ID.')
+        ids.add(doc)
+        if not isinstance(pages, (list, tuple)) or not pages:
+            raise AIError('Batch document has no masked pages.')
+        for page in pages:
+            if not isinstance(page, str) or not page or not page.isascii():
+                raise AIError('Invalid masked batch page.')
+            page_count += 1
+            byte_count += len(page)
+            if page_count > MAX_BATCH_PAGES or byte_count > MAX_BATCH_BYTES:
+                raise AIError('Batch exceeds page or inline request limits. Retry with fewer documents.')
+
+
 def extract_batch(provider,key,model,documents,base='',client=None):
     """One request, explicitly delimited documents; never combine value maps."""
     model=model_id(provider,model)
-    if not 1<=len(documents)<=5 or any(not pages for _,pages in documents) or sum(len(p) for _,pages in documents for p in pages)>18_000_000:
-        raise AIError('Batch exceeds inline request limits. Retry individually.')
-    instruction=INSTRUCTION+' Return {"documents":[{"document_id":"DOC_001","company":"","month":"","year":"","fields":[]}]}. Return one object per labeled document. Placeholders are local to each document; never mix documents.'
+    validate_batch_documents(documents)
+    # The single-document prompt contains a conflicting top-level JSON contract.
+    coverage = gemini.COVERAGE_PROMPT.replace('Return only JSON with company, month, year and fields containing name, placeholder, type.', '')
+    instruction = coverage + (' Return only one JSON object with a documents array. '
+        'Each element must have exactly document_id, company, month, year and fields; '
+        'each field has exactly name, placeholder, type, period, role and context. '
+        'Return exactly one element for every BEGIN DOCUMENT ID, even if unreadable. '
+        'Never use an ID from another group. Classify placeholders independently for each group. '
+        'The same placeholder may occur in different groups but never twice within a group.')
     parts=[('text',instruction)]
     for doc,pages in documents:
         parts.append(('text','BEGIN DOCUMENT '+doc))
@@ -122,6 +156,10 @@ def extract_batch(provider,key,model,documents,base='',client=None):
 
 def split_batch(result,ids):
     if not isinstance(result,dict) or set(result)!={'documents'} or not isinstance(result['documents'],list):raise AIError('Invalid batch structure.')
+    if not isinstance(ids, (list, tuple)) or not 1 <= len(ids) <= 5 or any(not isinstance(d, str) for d in ids) or len(set(ids)) != len(ids):
+        raise AIError('Invalid expected batch document IDs.')
+    if len(result['documents']) > 2 * len(ids):
+        raise AIError('Too many batch document results.')
     out={}; duplicates=set()
     for row in result['documents']:
         if not isinstance(row,dict) or not isinstance(row.get('document_id'),str) or row['document_id'] not in ids:raise AIError('Unknown batch document ID.')

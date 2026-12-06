@@ -7,9 +7,9 @@ from ai import providers
 
 def ready(registered):
     b,s,p,raw,key=registered
-    token=b.prepare_masked_preview(key)['token']; assert b.approve_masked_preview(token)['ok']
     v=s.read();v['fin-ai-model']=json.dumps('gemini-test');s.write(v);assert b.set_ai_key('test-key')['ok']
-    with patch.object(providers,'extract',return_value={'company':'Employer','month':'November','year':'','fields':[{'name':'Net Pay','placeholder':'V002','type':'net'}]}):
+    token=b.prepare_masked_preview(key)['token']; assert b.approve_masked_preview(token)['ok']
+    with patch.object(providers,'extract',return_value={'company':'Employer','month':'November','year':'','fields':[{'name':'Basic Salary','placeholder':'V001','type':'earning'},{'name':'Net Pay','placeholder':'V002','type':'net'},{'name':'Count','placeholder':'V003','type':'nonfinancial'}]}):
         assert b.extract_income(token)['ok']
     return b,s,p,key,token
 

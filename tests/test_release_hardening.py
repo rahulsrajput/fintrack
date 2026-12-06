@@ -63,7 +63,9 @@ def test_masking_resource_limits(limit,monkeypatch):
 def test_complete_pipeline_all_providers(provider,registered,monkeypatch):
     from main import Bridge
     from storage import JsonStorage
-    from test_ai import response
+    from test_ai import response as base_response
+    def response():
+        value=base_response();value['fields'].append({'name':'Count','placeholder':'V003','type':'nonfinancial'});return value
     b,s,p,raw,key=registered
     model='gemini-test' if provider=='gemini' else 'vision-model'
     state=s.read();state['fin-ai-provider']=provider;state['fin-ai-model']=json.dumps(model)

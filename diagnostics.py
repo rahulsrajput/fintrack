@@ -7,6 +7,9 @@ from pathlib import Path
 import threading
 
 CODES = {
+ 'income_save_status': ('IMPORT_SAVE','Cannot verify import eligibility.'),
+ 'reopen_masked_preview': ('MASK','Cannot reopen preview.'),
+ 'resolve_income_coverage': ('AI_EXTRACT','Cannot classify unresolved references.'),
  'clear_batch_previews': ('DISCARD','Cannot discard batch previews.'),
  'retain_batch_preview': ('APPROVAL','Cannot retain approved preview.'),
  'activate_batch_preview': ('AI_EXTRACT','Cannot open batch result.'),
@@ -19,6 +22,7 @@ CODES = {
  'save_update_settings': ('UPDATE_CONFIG','Cannot save update preferences.'),
  'check_updates': ('UPDATE_CHECK','Cannot check for updates. Verify the public release repository or retry.'),
  'download_update': ('UPDATE_DOWNLOAD','Cannot verify or download the update. Nothing installed.'),
+ 'open_release_page': ('UPDATE_CHECK','Cannot open release page.'),
  'open_updates_folder': ('UPDATE_FOLDER','Cannot open the update folder.'),
  'commit_income_import': ('IMPORT_SAVE','Cannot confirm import. Retry to recover the local transaction.'),
  'set_ai_key': ('AI_KEY','Cannot save AI key.'),

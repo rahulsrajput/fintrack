@@ -43,11 +43,12 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as p:
     page.wait_for_timeout(200);assert 'UI_UNEXPECTED' in (Path(directory)/'logs/errors.log').read_text() and 'PRIVATE SECRET' not in (Path(directory)/'logs/errors.log').read_text()
     page.locator('#error-unexpected').get_by_role('button',name='Dismiss',exact=True).click()
     page.locator('.sidebar [data-sheet=settings]').click()
+    page.locator('#settings-tabs').get_by_role('button',name='Data & storage',exact=True).click()
     page.locator('#clear').evaluate('el=>el.closest("details").open=true');page.locator('#clear').click();page.locator('#clear-income').check();page.locator('#clear-confirm').check();page.locator('#dialog [data-submit]').click()
     page.locator('#error-clear').wait_for(state='visible');assert page.locator('.app').evaluate('el=>el.inert') and '42000' in store.read()['fin-records-v1']
     clear_failed=False;page.locator('#error-clear').get_by_role('button',name='Retry',exact=True).click()
     page.wait_for_function("!document.querySelector('.app').inert && document.querySelector('#disk-status').textContent==='Saved locally'")
     assert '42000' not in store.read()['fin-records-v1']
-    assert page.evaluate("()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented}") and not store.import_history()
+    assert not page.evaluate("()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented}") and not store.import_history()
     browser.close()
 print('Failure UI smoke test passed: startup recovery, save failure, retry, global error and sanitized logging.')

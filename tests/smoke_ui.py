@@ -80,7 +80,7 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as p:
     page.locator('#dialog input').fill('Bonus')
     page.locator('#dialog [data-submit]').click(); saved()
     state=validate(storage.read()); assert 'bonus' in state['fin-records-v1']['earnings']['Salary']['columns']
-    assert page.locator('#earn-body').inner_text().find('—')>=0
+    assert page.locator('#earn-body').inner_text().find('â€”')>=0
     # Edit income, retain ID; leave optional field blank.
     print('Edit income, retain ID; leave optional field blank.',flush=True)
     page.locator('#earn-body tr').hover(); page.locator('#actions').wait_for(state='visible')
@@ -325,14 +325,14 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as p:
     from test_updates import transport
     updater.client=transport
     settings_tab('Updates')
-    page.wait_for_function("document.querySelector('#app-version').textContent==='1.0.0-rc.9'")
+    page.wait_for_function("document.querySelector('#app-version').textContent==='1.0.0-rc.10'")
     page.locator('#update-repo').fill('owner/project');page.locator('#update-save').click()
     page.wait_for_function("document.querySelector('#update-status').textContent.includes('preferences saved')")
-    page.locator('#update-check').click();page.wait_for_function("document.querySelector('#update-status').textContent.includes('rc.10 is available')")
+    page.locator('#update-check').click();page.wait_for_function("document.querySelector('#update-status').textContent.includes('rc.11 is available')")
     page.locator('#update-download').click();page.wait_for_function("document.querySelector('#update-status').textContent.includes('Verified checksum')")
     assert page.locator('#update-open').is_visible()
     assert len(list((storage.root/'backups').glob('before_update_*.json')))==1
-    assert (storage.root/'updates'/'FinTrack-Setup-1.0.0-rc.10-x64.exe').read_bytes()==b'MZtest file'
+    assert (storage.root/'updates'/'FinTrack-Setup-1.0.0-rc.11-x64.exe').read_bytes()==b'MZtest file'
 
     print('Automatic import: one user initiation, known destination, validated commit without review.',flush=True)
     page.close();storage=JsonStorage(Path(directory)/'auto-profile');bridge=Bridge(storage)

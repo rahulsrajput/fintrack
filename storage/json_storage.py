@@ -5,6 +5,7 @@ import tempfile
 import threading
 from datetime import date
 from .recurring import LEDGER, new_ledger, generate, schedule_changes
+from .portfolio import KEY as PORTFOLIO, empty_portfolio
 from pathlib import Path
 from .base_storage import BaseStorage
 from .schema_validator import validate, encode, parse_json, dumps, need, ValidationError
@@ -193,10 +194,10 @@ class JsonStorage(BaseStorage):
             return added, encode(state)
 
     def clear_financial_data(self):
-        return self.clear_selected_data(['income','expenses','budgets','history'])
+        return self.clear_selected_data(['income','expenses','budgets','history','investments'])
 
     def clear_selected_data(self, selections):
-        allowed={'income','expenses','budgets','history','recurring','settings','credentials'}
+        allowed={'income','expenses','budgets','history','recurring','settings','credentials','investments','investment_transactions','investment_valuations','investment_rules','investment_targets','masks'}
         need(isinstance(selections,list) and bool(selections) and all(isinstance(k,str) and k in allowed for k in selections) and len(set(selections))==len(selections),'Select valid data to clear.')
         with self.lock:
             self._initialize()
@@ -209,6 +210,17 @@ class JsonStorage(BaseStorage):
                     ledger=state.setdefault(LEDGER,new_ledger())
                     ledger['completed']=sorted(set(ledger['completed']) | refs)
                 records['expenses']=[]
+            if 'investments' in selections:
+                state[PORTFOLIO]=empty_portfolio()
+            else:
+                investment_parts={'investment_transactions':'transactions','investment_valuations':'valuations','investment_rules':'rules','investment_targets':'targets'}
+                if any(key in selections for key in investment_parts):
+                    portfolio=state.setdefault(PORTFOLIO,empty_portfolio())
+                    for key,part in investment_parts.items():
+                        if key in selections: portfolio[part]=[]
+                    # A valuation cannot survive removing its ledger; retain confirmed occurrence IDs.
+                    if 'investment_transactions' in selections: portfolio['valuations']=[]
+            if 'masks' in selections: state['fin-sensitive-values']=[]
             if 'budgets' in selections: state['fin-budgets']=[]
             if 'recurring' in selections: state['fin-recurring-v1']=[]
             if 'settings' in selections:

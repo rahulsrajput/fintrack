@@ -86,7 +86,7 @@ def build_sanitized_pdf(
     _redact_pii(doc, pii_targets)
 
     # --- Step 3: Replace numeric spans with placeholders ----------------------
-    _replace_numbers(doc, numeric_occurrences)
+    _replace_numbers(doc, numeric_occurrences, config.get("masking", {}).get("visible_payroll", {}), config.get("masking", {}).get("plain_payroll", False))
 
     return doc
 
@@ -143,6 +143,8 @@ def _redact_pii(doc: pymupdf.Document, targets: list[MaskTarget]) -> None:
 def _replace_numbers(
     doc: pymupdf.Document,
     occurrences: list[NumericOccurrence],
+    visible_payroll: dict[str, str] | None = None,
+    plain_payroll: bool = False,
 ) -> None:
     """
     For each numeric occurrence:
@@ -175,7 +177,9 @@ def _replace_numbers(
             rect = pymupdf.Rect(first_contrib["bbox"])
             for contribution in occ.span_contributions[1:]:
                 rect |= pymupdf.Rect(contribution["bbox"])
-            _insert_placeholder(page, tuple(rect), occ.placeholder)
+            amount=(visible_payroll or {}).get(occ.placeholder)
+            # Visible payroll amounts must appear without a synthetic reference.
+            _insert_placeholder(page, tuple(rect), amount if amount and plain_payroll else occ.placeholder + (" " + amount if amount else ""))
 
 
 def _insert_placeholder(

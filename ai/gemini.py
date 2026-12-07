@@ -40,12 +40,37 @@ def strict_json(data):
         elif isinstance(value, list): stack.extend((v, depth + 1) for v in value)
     return result
 
-def read_response(response):
+# In-memory transport telemetry only; never includes request/response content or credentials.
+from threading import Lock
+_activity_lock = Lock()
+_activity = {'sequence': 0, 'phase': 'idle', 'bytes': 0}
+
+def begin_response_activity():
+    with _activity_lock:
+        _activity.update(sequence=_activity['sequence'] + 1, phase='waiting', bytes=0)
+        return _activity['sequence']
+
+def response_activity():
+    with _activity_lock:
+        return dict(_activity)
+
+def _response_progress(sequence, phase, size=0):
+    if sequence is None:
+        return
+    with _activity_lock:
+        if _activity['sequence'] == sequence:
+            _activity.update(phase=phase, bytes=size)
+
+def read_response(response, activity=None):
     buf = bytearray()
-    for chunk in response.iter_bytes(chunk_size=65536):
+    _response_progress(activity, 'receiving')
+    # Smaller bounded chunks report real response data without a 64 KiB delay.
+    for chunk in response.iter_bytes(chunk_size=1024):
         if len(buf) + len(chunk) > MAX_RESPONSE_BYTES:
             raise AIError('Provider response exceeds size limit.')
         buf.extend(chunk)
+        _response_progress(activity, 'receiving', len(buf))
+    _response_progress(activity, 'validating', len(buf))
     try:
         return strict_json(buf)
     except (ValueError, UnicodeError, RecursionError):
@@ -55,13 +80,14 @@ def request(key,model,body=None,client=None):
     model=model_id(model)
     if not isinstance(key,str) or not key.strip() or len(key)>512 or any(ord(c)<33 or ord(c)>126 for c in key): raise AIError('Enter a valid Gemini API key.')
     url=HOST+'models/'+model+(':generateContent' if body is not None else '')
+    activity=begin_response_activity() if body is not None else None
     try:
         with httpx.Client(timeout=httpx.Timeout(180,connect=15),follow_redirects=False,trust_env=False) if client is None else _borrow(client) as c:
             with c.stream('POST' if body is not None else 'GET',url,headers={'x-goog-api-key':key},**({'json':body} if body is not None else {})) as r:
                 if r.status_code!=200:
                     message={400:'Gemini rejected the request. Check model, key and document limits.',401:'Invalid Gemini credentials. Update the API key.',403:'Gemini access denied. Check API key permissions and billing.',404:'Gemini model not found. Choose a supported model.',413:'Masked document exceeds provider size limit.',429:'Gemini quota or rate limit reached. Check usage before retrying.'}.get(r.status_code,'Gemini service unavailable. Retry later.' if r.status_code>=500 else 'Gemini request failed. Check provider settings.')
                     raise AIError(message)
-                return read_response(r)
+                return read_response(r, activity)
     except httpx.ConnectTimeout: raise AIError('AI connection timed out. Check internet access.') from None
     except httpx.ReadTimeout: raise AIError('AI response timed out after waiting for data. The provider may still have processed the request. Check usage before retrying.') from None
     except httpx.TimeoutException: raise AIError('AI request timed out. Retry when ready.') from None

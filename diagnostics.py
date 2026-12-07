@@ -30,6 +30,7 @@ CODES = {
  'ai_key_status': ('AI_KEY','Cannot check AI key.'),
  'test_ai_connection': ('AI_CONNECTION','Cannot connect to the selected AI provider.'),
  'extract_income': ('AI_EXTRACT','Cannot extract income safely.'),
+ 'extraction_activity': ('AI_EXTRACT','Cannot read extraction activity.'),
 
  'load_state': ('DATA_READ','Unable to load local records. Check permissions or recover from a backup.'),
  'save_state': ('DATA_SAVE','Unable to save local records. Check available disk space and permissions, then retry.'),
@@ -42,6 +43,7 @@ CODES = {
  'approve_automatic_preview': ('APPROVAL','Automatic approval blocked. Review manually.'),
  'approve_masked_preview': ('APPROVAL','Unable to approve the preview. Regenerate it first.'),
  'discard_masked_preview': ('DISCARD','Unable to discard preview. Restart before continuing.'),
+ 'export_local_json': ('BACKUP','Unable to export local data. Check the destination and retry.'),
  'validate_financial_backup': ('BACKUP','Unable to validate the backup. Existing data has not been replaced.'),
 }
 UI_CODES = {"UI_UNEXPECTED","UI_SLOW","UI_STARTUP"}

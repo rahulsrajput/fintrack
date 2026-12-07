@@ -108,30 +108,83 @@ def _apply_sensitive_text(
     sensitive: dict,
     targets: list[MaskTarget],
 ) -> None:
-    """
-    Mask spans whose text exactly matches any configured sensitive value
-    (case-insensitive, stripped).
+    """Redact whole configured values, including text split across PDF spans."""
+    values = [v for category, entries in sensitive.items()
+              if not category.startswith("_") and isinstance(entries, list)
+              for v in entries if isinstance(v, str) and v.strip()]
+    targets.extend(configured_targets(spans, values))
 
-    Categories: employee_names, company_names, bank_names, addresses,
-                locations, designations, departments, custom.
-    """
-    # Flatten all configured values into a set for O(1) lookup.
-    all_values: set[str] = set()
-    for category, values in sensitive.items():
-        if category.startswith("_"):
-            continue
-        if isinstance(values, list):
-            for v in values:
-                if v and isinstance(v, str):
-                    all_values.add(v.strip().lower())
 
-    if not all_values:
+# A comma, decimal point, slash, hyphen or email/ID separator between
+# word characters belongs to that value, not to the surrounding text.
+_VALUE_JOINERS = ",./-−+@%–‑"
+_TOKEN = re.compile(r"V\d{3,}")
+
+
+def whole_value_matches(text, value):
+    """Case-insensitive literal matches with complete-value boundaries.
+
+    Whitespace may vary (including line wrapping); punctuation and digits
+    must match literally. E.g. 80 does not match 180, 80.00, 70,80 or A-80.
+    """
+    value = value.strip()
+    if not value:
         return
+    pattern = r"(?<!\w)" + r"\s+".join(re.escape(p) for p in value.split()) + r"(?!\w)"
+    numeric = bool(re.fullmatch(r"[+\-−]?[\d,.]+", value))
+    for match in re.finditer(pattern, text, re.I):
+        start, end = match.span()
+        if (start >= 2 and text[start-1] in _VALUE_JOINERS
+                and (text[start-2].isalnum() or text[start-2] == "_")):
+            continue
+        if (end + 1 < len(text) and text[end] in _VALUE_JOINERS
+                and (text[end+1].isalnum() or text[end+1] == "_")):
+            continue
+        if numeric and ((start and text[start-1] in "+-−.")
+                        or (end < len(text) and text[end] == "%")):
+            continue
+        yield match
 
+
+def configured_targets(spans, values, *, ignore_placeholders=False):
+    """Match once against joined PDF text and map back to character boxes.
+
+    Joining spans before matching prevents a font change inside a number
+    from turning part of that number into an apparent standalone value.
+    Lines in the same PDF block may form one wrapped configured phrase.
+    Never use PDF search_for: it also returns embedded substrings.
+    """
+    from collections import defaultdict
+    blocks = defaultdict(list)
     for span in spans:
-        for value in all_values:
-            for match in re.finditer(r"(?<!\w)" + re.escape(value) + r"(?!\w)", span["text"], re.I):
-                _target_range(span, match.start(), match.end(), "sensitive_text", targets)
+        blocks[(span["page"], span.get("block", 0))].append(span)
+    targets = []
+    values = tuple(dict.fromkeys(v.strip() for v in values if isinstance(v, str) and v.strip()))
+    if not values:
+        return targets
+    for group in blocks.values():
+        text = ""
+        ranges = []
+        previous = None
+        for span in sorted(group, key=lambda s: (s.get("line", 0), s.get("span", 0))):
+            if previous is not None:
+                new_line = span.get("line", 0) != previous.get("line", 0)
+                gap = span["bbox"][0] - previous["bbox"][2]
+                if (new_line or gap > 1.5) and not text.endswith(" "):
+                    text += " "
+            start = len(text)
+            text += span["text"]
+            ranges.append((start, len(text), span))
+            previous = span
+        if ignore_placeholders:
+            text = _TOKEN.sub(lambda m: " " * len(m.group()), text)
+        for value in values:
+            for match in whole_value_matches(text, value):
+                for start, end, span in ranges:
+                    lo, hi = max(start, match.start()), min(end, match.end())
+                    if lo < hi and span["text"][lo-start:hi-start].strip():
+                        _target_range(span, lo-start, hi-start, "sensitive_text", targets)
+    return targets
 
 
 def _target_range(span, start, end, reason, targets):

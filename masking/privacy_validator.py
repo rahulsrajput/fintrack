@@ -24,6 +24,9 @@ from dataclasses import dataclass, field
 
 import pymupdf
 
+from .pdf_reader import extract_spans
+from .pii_masker import configured_targets
+
 
 _EMAIL    = re.compile(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}", re.I)
 _PHONE    = re.compile(r"(?<!\d)(?:\+91[-\s]?)?[6-9]\d{9}(?!\d)|(?<!\d)\d{10}(?!\d)")
@@ -84,10 +87,38 @@ def validate_sanitized_pdf(
 
     full_text = _extract_all_text(sanitized_doc)
 
+    if config.get('masking', {}).get('configured_only'):
+        # This mode deliberately does not apply generic PII rules. Validate
+        # configured text and the selected numeric policy, not arbitrary IDs.
+        hide_numbers=config['masking']['mask_numbers']
+        tokens=re.findall(r'V\d{3,}',full_text) if hide_numbers else []
+        checked=re.sub(r'V\d{3,}','',full_text) if hide_numbers else full_text
+        if configured_targets(extract_spans(sanitized_doc),
+                              config.get('sensitive_text',{}).get('custom',[]),
+                              ignore_placeholders=hide_numbers):
+            report.fail('Configured sensitive text remains.')
+        if hide_numbers and (sorted(tokens)!=sorted(mapping) or re.search(r'\d',checked)):
+            report.fail('Numeric placeholder validation failed.')
+        return report
+
     # Strip placeholder tokens before searching for leaked numbers,
     # so "V001" doesn't trigger a false "digit 001 leaked" alarm.
     tokens = _PLACEHOLDER.findall(full_text)
-    text_without_placeholders = _PLACEHOLDER.sub("", full_text)
+    # Only the explicitly authorized token/value pairs may retain digits.
+    checked_text=full_text
+    visible = config.get("masking", {}).get("visible_payroll", {})
+    plain = config.get("masking", {}).get("plain_payroll", False)
+    if plain:
+        # Consume each locally authorized occurrence, including equal amounts.
+        # The remaining document must contain no digits outside real tokens.
+        checked_text = _PLACEHOLDER.sub("", checked_text)
+    for token, value in visible.items():
+        if mapping.get(token)!=value or not re.fullmatch(r'[+\-]?[\d,]+(?:\.\d{1,2})?',value):
+            report.fail('Invalid visible payroll reference.');continue
+        pattern=(r'(?<![\w,.])'+re.escape(value)+r'(?![\w,.])') if plain else r'(?<!\w)'+re.escape(token)+r'[ \t]+'+re.escape(value)+r'(?![\d,.])'
+        checked_text,count=re.subn(pattern,' ' if plain else token,checked_text,count=1 if plain else 0)
+        if count!=1:report.fail('Visible payroll reference could not be verified.')
+    text_without_placeholders = _PLACEHOLDER.sub("", checked_text)
     if re.search(r"\d", text_without_placeholders):
         report.fail("Unmasked original numeric text remains.")
     if set(tokens) - set(mapping):
@@ -100,14 +131,11 @@ def validate_sanitized_pdf(
 
     # --- Check 1: Configured sensitive text absent ---------------------------
     sensitive = config.get("sensitive_text", {})
-    for category, values in sensitive.items():
-        if category.startswith("_"):
-            continue
-        if not isinstance(values, list):
-            continue
-        for val in values:
-            if val and val.lower() in full_text.lower():
-                report.fail(f"Sensitive text still present [{category}].")
+    values = [v for category, entries in sensitive.items()
+              if not category.startswith("_") and isinstance(entries, list)
+              for v in entries]
+    if configured_targets(extract_spans(sanitized_doc), values, ignore_placeholders=True):
+        report.fail("Configured sensitive text remains.")
 
     # --- Check 2: Original numeric values absent -----------------------------
     # Only check values with ≥2 digits to avoid false positives on "0" or "5"
@@ -139,7 +167,7 @@ def validate_sanitized_pdf(
         report.fail("Possible phone number pattern found.")
 
     # --- Check 4: Expected placeholders are present --------------------------
-    missing = [ph for ph in mapping if ph not in full_text]
+    missing = [ph for ph in mapping if ph not in full_text and not (plain and ph in visible)]
     if missing:
         report.fail(
             f"{len(missing)} placeholder(s) not visible in sanitized text "

@@ -81,6 +81,48 @@ class Bridge:
         if sys.platform!='win32' or not folder.is_dir():return {'ok':False,'error':'Download an update first on Windows.'}
         os.startfile(str(folder));return {'ok':True}
     @protect
+    def export_local_json(self, kind):
+        """Export a validated snapshot through the native Save As dialog."""
+        filenames = {'masking': 'fintrack-mask-config.json', 'financial': 'fintrack-backup.json'}
+        if not isinstance(kind, str) or kind not in filenames:
+            return {'ok': False, 'error': 'Unknown export type.'}
+        import webview
+        from storage.json_storage import atomic_write
+        from storage.portfolio import empty_portfolio
+        choice = self._window.create_file_dialog(
+            webview.SAVE_DIALOG, save_filename=filenames[kind],
+            file_types=('JSON files (*.json)',))
+        if not choice:
+            return {'ok': True, 'cancelled': True}
+        # PyWebView versions/platforms may return a path or a one-element sequence.
+        if isinstance(choice, (list, tuple)):
+            if len(choice) != 1:
+                return {'ok': False, 'error': 'Choose one destination file.'}
+            choice = choice[0]
+        if not isinstance(choice, str) or not choice:
+            return {'ok': False, 'error': 'Invalid export destination.'}
+        dest = Path(choice).resolve()
+        if dest.suffix.lower() != '.json':
+            return {'ok': False, 'error': 'Choose a filename ending in .json.'}
+        if dest.is_relative_to(self._store.root.resolve()):
+            return {'ok': False, 'error': 'Choose a folder outside FinTrack local storage to protect application data.'}
+        try:
+            state = validate(self._store.read())
+            if kind == 'masking':
+                data = {'values': state['fin-sensitive-values'],
+                        'mask_all_numbers': state.get('fin-import-automation', {}).get('mask_numbers', True)}
+            else:
+                data = {'version': 2, **state['fin-records-v1'],
+                        'budgets': state['fin-budgets'], 'categories': state['fin-categories'],
+                        'investments': state.get('fin-investments-v1', empty_portfolio())}
+            atomic_write(dest, data)
+        except PermissionError:
+            return {'ok': False, 'error': 'Permission denied. Choose a writable folder.'}
+        except OSError as e:
+            return {'ok': False, 'error': 'Not enough disk space to export.' if e.errno == errno.ENOSPC else 'Cannot write export file. Check the destination and retry.'}
+        return {'ok': True, 'cancelled': False, 'name': dest.name, 'path': str(dest)}
+
+    @protect
     def load_state(self):
         try: return {'ok':True, 'values':self._store.read()}
         except EXPECTED_ERRORS: return {'ok':False, 'error':'Cannot read local data. Do not delete any files. See README recovery instructions.'}
@@ -88,9 +130,11 @@ class Bridge:
     def save_state(self, values):
         try:
             with self._preview_lock:
-                previous=self._store.read().get('fin-sensitive-values') if self._preview or self._batch_previews else None
+                def privacy_state(data):
+                    return (data.get('fin-sensitive-values'), __import__('json').loads(data.get('fin-import-automation','{}')).get('mask_numbers'))
+                previous=privacy_state(self._store.read()) if self._preview or self._batch_previews else None
                 self._store.write(values)
-                if previous is not None and previous!=self._store.read().get('fin-sensitive-values'):
+                if previous is not None and previous!=privacy_state(self._store.read()):
                     self._preview=None; self._batch_previews.clear()
             return {'ok':True}
         except ValidationError as err:
@@ -113,7 +157,7 @@ class Bridge:
     @protect
     def clear_selected_data(self, selections, credential_provider=None, credential_endpoint=None):
         # Validate before performing any non-transactional credential operation.
-        allowed={'income','expenses','budgets','history','recurring','settings','credentials'}
+        allowed={'income','expenses','budgets','history','recurring','settings','credentials','investments','investment_transactions','investment_valuations','investment_rules','investment_targets','masks'}
         need(isinstance(selections,list) and bool(selections) and all(isinstance(k,str) and k in allowed for k in selections) and len(set(selections))==len(selections),'Select valid data to clear.')
         with self._preview_lock:
             self._preview=None; self._batch_previews.clear()
@@ -160,6 +204,11 @@ class Bridge:
             return {'ok':True,'folder':paths[0] if paths else None}
         except Exception: return {'ok':False,'error':'Cannot open folder chooser.'}
     @protect
+    def extraction_activity(self):
+        """Safe transport counters; no preview lock, file paths, keys or AI text."""
+        return {'ok':True, **gemini.response_activity()}
+
+    @protect
     def prepare_masked_preview(self, file_hash):
         import hashlib, json, secrets
         from masking.service import prepare, MAX_BYTES, MaskingError
@@ -170,8 +219,10 @@ class Bridge:
                 row = next(r for r in self._store.import_history() if r['file_hash']==file_hash and r['status']!='imported')
                 with Path(row['path']).open('rb') as f: raw=f.read(MAX_BYTES+1)
                 if hashlib.sha256(raw).hexdigest()!=file_hash: raise MaskingError('Original PDF changed. Sync again.')
-                values=json.loads(self._store.read()['fin-sensitive-values'])
-                result=prepare(raw,values)
+                state=self._store.read()
+                values=json.loads(state['fin-sensitive-values'])
+                privacy=json.loads(state.get('fin-import-automation','{}'))
+                result=prepare(raw,values,mask_numbers=privacy.get('mask_numbers',True),automatic_personal='mask_numbers' in privacy)
                 token=secrets.token_urlsafe(24)
                 self._preview={'token':token,'hash':file_hash,'values':values,'approved':False,**result}
                 return {'ok':True,'token':token,'name':row['name'],**{k:v for k,v in result.items() if k!='mapping'}}
@@ -521,15 +572,25 @@ class Bridge:
     def validate_financial_backup(self, backup):
         """Validate financial-only backups without mutating persistent data."""
         try:
-            need(isinstance(backup,dict) and set(backup)=={'version','earnings','expenses','budgets','categories'} and backup['version']==1,'Invalid financial backup format.')
+            need(isinstance(backup,dict) and ((backup.get('version')==1 and set(backup)=={'version','earnings','expenses','budgets','categories'}) or (backup.get('version')==2 and set(backup)=={'version','earnings','expenses','budgets','categories','investments'})),'Invalid financial backup format.')
             values=self._store.read()
             values.update({'fin-records-v1':dumps({'earnings':backup['earnings'],'expenses':backup['expenses']}),
                            'fin-budgets':dumps(backup['budgets']), 'fin-categories':dumps(backup['categories'])})
+            if backup['version']==2: values['fin-investments-v1']=dumps(backup['investments'])
             result=validate(values,upgrade=True)
-            return {'ok':True,'backup':{'version':1,**result['fin-records-v1'],'budgets':result['fin-budgets'],'categories':result['fin-categories']}}
+            extra={'investments':result['fin-investments-v1']} if backup['version']==2 else {}
+            return {'ok':True,'backup':{'version':backup['version'],**result['fin-records-v1'],'budgets':result['fin-budgets'],'categories':result['fin-categories'],**extra}}
         except ValidationError as err: return {'ok':False,'error':str(err)}
         except EXPECTED_ERRORS: return {'ok':False,'error':'Invalid backup or local storage unavailable.'}
 
+
+from ai.targeted_import import TargetedImportMixin
+
+class PortfolioBridge(TargetedImportMixin, Bridge):
+    pass
+
+# Preserve the existing public Bridge name for tests and desktop integrations.
+Bridge = PortfolioBridge
 
 def _main():
     if "--version" in sys.argv:
@@ -563,7 +624,7 @@ def _main():
         return
     import webview
     bridge = Bridge(store)
-    window = webview.create_window('fin.track', str(Path(__file__).parent / 'frontend' / 'index.html'), js_api=bridge, width=1200, height=800, min_size=(720, 540), confirm_close=False)
+    window = webview.create_window('fin.track', str(Path(__file__).parent / 'frontend' / 'portfolio.html'), js_api=bridge, width=1200, height=800, min_size=(720, 540), confirm_close=False)
     bridge._window = window
     webview.start(debug=False, private_mode=True, gui='edgechromium' if sys.platform == 'win32' else None)
 

@@ -31,12 +31,13 @@ def model_id(provider,model):
 def request(provider,key,url,body=None,client=None):
     if not isinstance(key,str) or not key or len(key)>512 or any(ord(c)<33 or ord(c)>126 for c in key):raise AIError('Enter a valid API key.')
     headers={'x-api-key':key,'anthropic-version':'2023-06-01'} if provider=='anthropic' else {'Authorization':'Bearer '+key}
+    activity=gemini.begin_response_activity() if body is not None else None
     try:
         with httpx.Client(timeout=httpx.Timeout(180,connect=15),follow_redirects=False,trust_env=False) if client is None else gemini._borrow(client) as c:
             with c.stream('POST' if body is not None else 'GET',url,headers=headers,**({'json':body} if body is not None else {})) as r:
                 if r.status_code!=200:
                     raise AIError({400:'Provider rejected the request. Check model capabilities and input limits.',401:'Invalid API key. Update credentials.',403:'Access denied. Check permissions and billing.',404:'Model or endpoint not found.',413:'Masked document exceeds provider size limit.',429:'Provider quota or rate limit reached. Check usage before retrying.'}.get(r.status_code,'Provider unavailable. Retry later.' if r.status_code>=500 else 'Provider request failed. Check settings.'))
-                return gemini.read_response(r)
+                return gemini.read_response(r, activity)
     except httpx.ConnectTimeout: raise AIError('AI connection timed out. Check internet access.') from None
     except httpx.ReadTimeout: raise AIError('AI response timed out after waiting for data. The provider may still have processed the request. Check usage before retrying.') from None
     except httpx.TimeoutException:raise AIError('AI request timed out. Retry when ready.') from None

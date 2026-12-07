@@ -5,8 +5,9 @@ import math
 import re
 import uuid
 from .recurring import LEDGER, new_ledger
+from .portfolio import KEY as PORTFOLIO, validate_portfolio
 
-KEYS = frozenset({'fin-records-v1','fin-budgets','fin-categories','fin-sensitive-values','fin-payslip-folder','fin-ai-provider','fin-ai-endpoint','fin-ai-model','fin-import-automation','fin-recurring-v1','fin-theme','fin-page-sizes-v1',LEDGER})
+KEYS = frozenset({'fin-records-v1','fin-budgets','fin-categories','fin-sensitive-values','fin-payslip-folder','fin-ai-provider','fin-ai-endpoint','fin-ai-model','fin-import-automation','fin-recurring-v1','fin-theme','fin-page-sizes-v1',LEDGER,PORTFOLIO})
 RAW = {'fin-payslip-folder','fin-ai-provider','fin-ai-endpoint','fin-theme'}
 RESERVED = {'__proto__','constructor','prototype','period','_record_id','__new_source__'}
 DEFAULT_CATEGORIES = ['Food','Transport','Bills','Shopping','Health','Misc']
@@ -98,6 +99,7 @@ def encode(state):
 def validate(values, *, upgrade=False):
     """Return canonical typed state. Upgrade only fills missing legacy metadata."""
     s = decode(values)
+    if PORTFOLIO in s: validate_portfolio(s[PORTFOLIO])
     records = s.setdefault('fin-records-v1', {'earnings':{}, 'expenses':[]})
     object_keys(records, {'earnings','expenses'})
     earnings, expenses = records['earnings'], records['expenses']
@@ -190,16 +192,24 @@ def validate(values, *, upgrade=False):
             if s['fin-ai-endpoint']:endpoint(s['fin-ai-endpoint'])
         except AIError as e:raise ValidationError(str(e)) from None
     if 'fin-theme' in s: need(s['fin-theme'] in {'light','dark'},'Invalid theme.')
-    for key, allowed in [('fin-import-automation',{'privacy','income','comprehensive','batch_size','selection','companies'}),('fin-page-sizes-v1',{'earn','exp','history'})]:
+    for key, allowed in [('fin-import-automation',{'privacy','income','comprehensive','batch_size','selection','companies','mask_numbers','schema_metadata'}),('fin-page-sizes-v1',{'earn','exp','history','inv'})]:
         if key in s:
             obj = s[key]; object_keys(obj,set(),allowed)
             if key=='fin-import-automation':
-                need(all(type(v) is bool for k,v in obj.items() if k in ('privacy','income','comprehensive')),'Invalid review preference.')
+                need(all(type(v) is bool for k,v in obj.items() if k in ('privacy','income','comprehensive','mask_numbers')),'Invalid review preference.')
                 need(type(obj.get('batch_size',1)) is int and obj.get('batch_size',1) in (1,2,3,5),'Invalid batch size.')
                 need(obj.get('selection','essential') in ('essential','all','custom'),'Invalid field selection.')
                 companies=obj.get('companies',{})
                 need(isinstance(companies,dict) and len(companies)<=200,'Invalid company preferences.')
                 for company,fields in companies.items():
                     need(isinstance(company,str) and 0<len(company)<=200 and isinstance(fields,list) and len(fields)<=150 and all(isinstance(f,str) and 0<len(f)<=250 for f in fields) and len(set(fields))==len(fields),'Invalid company fields.')
+                metadata=obj.get('schema_metadata',{})
+                need(isinstance(metadata,dict) and set(metadata)<=set(companies),'Invalid schema metadata.')
+                ids=set()
+                for key,entry in metadata.items():
+                    object_keys(entry,{'id','name','match'},set())
+                    need(isinstance(entry['id'],str) and re.fullmatch(r'[A-Za-z0-9_-]{1,100}',entry['id']) is not None and entry['id'] not in ids,'Invalid schema ID.')
+                    ids.add(entry['id'])
+                    need(all(isinstance(entry[k],str) and len(entry[k])<=200 and not any(ord(c)<32 for c in entry[k]) for k in ('name','match')) and entry['name'].strip().lower()==key,'Invalid schema name or match text.')
             else: need(all(type(v) is int and v in (5,10,20,50) for v in obj.values()),'Invalid page size.')
     return s
